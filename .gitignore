@@ -1,0 +1,43 @@
+# ---- macOS ----
+.DS_Store
+*.swp
+*~
+
+# ---- 构建产物（3DS / devkitARM）----
+build/
+*.o
+*.a
+*.elf
+*.cia
+*.3dsx
+*.smdh
+*.bin
+*.map
+*.lst
+*.d
+
+# ---- ROM 与 BIOS（绝不入库）----
+*.gba
+*.nds
+*.bin
+baserom*.gba
+cvaos_us_baserom.gba
+gba_bios.bin
+*.rom
+*.sav
+*.srm
+
+# ---- decomp 从 ROM 提取的数据（ROM 衍生，不入库）----
+data/
+recomp_out/
+src/generated/
+recompiled/
+
+# ---- IDE / 编辑器 ----
+.vscode/
+.idea/
+*.code-workspace
+
+# ---- 其它 ----
+*.log
+dumps/

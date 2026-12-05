@@ -1,0 +1,64 @@
+# 恶魔城：晓月圆舞曲 3DS 简体中文版
+
+> Castlevania: Aria of Sorrow — Nintendo 3DS 原生双屏移植（简体中文）
+
+把 GBA 经典银河城游戏《恶魔城：晓月圆舞曲》（美版）移植到 Nintendo 3DS，参考 [zelda-tmc-3ds-cn](https://github.com/frilxy/zelda-tmc-3ds-cn) 的移植模式：**反编译源码原生编译 + 自写 GBA→3DS 硬件层**，提供简体中文下屏界面，并支持读取玩家自备的中文 ROM 文本。
+
+> [!WARNING]
+> **当前处于立项/验证阶段（里程碑 M0），尚无可用 CIA。** 本仓库目前只包含项目骨架、路线图和调研文档。请关注 [ROADMAP.md](ROADMAP.md) 与 [Releases](https://github.com/) 页面的进展。
+
+> [!IMPORTANT]
+> **法律声明**：本项目是非官方同人移植，与 Konami、任天堂无隶属关系。《恶魔城》及《晓月圆舞曲》相关的游戏内容、美术、音乐、文本等权利归 Konami 等权利人所有。**本仓库不包含任何 ROM、GBA BIOS、游戏素材或游戏文本。** 要运行游戏，你必须自备合法取得的《Castlevania: Aria of Sorrow (USA)》ROM；要玩中文剧情，还需自备已应用中文汉化补丁的 ROM。
+
+---
+
+## 目标与特性规划
+
+> 以下功能均为**计划中**（`🅟`），随里程碑逐步落地。实际顺序以 [ROADMAP.md](ROADMAP.md) 为准。
+
+| 类别 | 功能 | 状态 |
+|---|---|---|
+| 双屏 | 下屏显示城堡地图与完成度、魂图鉴、敌人图鉴、装备状态 | 🅟 M2 |
+| 中文 | 下屏简体中文 UI、菜单、地图、图鉴 | 🅟 M2 |
+| 中文 | 剧情/对话/游戏内文本从玩家自备的中文 ROM 读取 | 🅟 M2 |
+| 画面 | 上屏原生渲染，宽屏 / 点对点 / 模糊 / 双线性等显示方式 | 🅟 M3 |
+| 画面 | 裸眼立体 3D 景深（可选） | 🅟 M3 |
+| QoL | 快速过场/快速文本、敌人 HP/弱点显示、命中判定查看 | 🅟 M3 |
+| QoL | 即时存档、回溯（rewind）、加速 | 🅟 M3 |
+| 玩法 | 种子化随机化模式（魂/敌人/道具），独立存档 | 🅟 M3 |
+| 平台 | CIA 打包、FBI 安装、应用内更新器、诊断导出 | 🅟 M3 |
+
+下屏地图是银河城游戏的核心体验，相比《缩小帽》的移植，**晓月圆舞曲的双屏潜力更大**：地图完成度、魂收集进度、图鉴都能常驻下屏，无需反复暂停切换。
+
+## 技术路线
+
+采用与 Project Picori / zelda-tmc-3ds 相同的「**decomp 直编**」路线，**不使用** gbarecomp 静态重编译（其核心引擎为 PolyForm Noncommercial 许可）：
+
+1. **反编译源码**：基于 [LoadsOfBytes/cvaos-decomp](https://github.com/LoadsOfBytes/cvaos-decomp)（100% 字节匹配的美版 C 反编译，MIT 许可）；
+2. **GBA→3DS 硬件层**：自己实现/改写一层硬件抽象，把游戏对 GBA 寄存器（PPU、OBJ/背景、DMA、定时器、按键、SRAM 存档、BIOS HLE）的读写翻译为 3DS 原生渲染、音频与输入，参考 Project Picori 的 `platform/3ds` 结构；
+3. **中文集成**：下屏中文 UI 由本项目提供；剧情文本从玩家放入的中文 ROM 读取（通过哈希识别 ROM，按对应编码显示），区分原版与汉化版存档。
+
+## 上游与参考
+
+| 项目 | 用途 | 许可 |
+|---|---|---|
+| [LoadsOfBytes/cvaos-decomp](https://github.com/LoadsOfBytes/cvaos-decomp) | 美版 100% 字节匹配 C 反编译，移植的源码基础 | MIT |
+| [testyourmine/cvaos](https://github.com/testyourmine/cvaos) | 反编译上游 | MIT |
+| [frilxy/zelda-tmc-3ds-cn](https://github.com/frilxy/zelda-tmc-3ds-cn) | 移植模式、双屏设计、中文 ROM 集成参考 | GPL-3.0 |
+| [EstebanPdN/zelda-tmc-3ds](https://github.com/EstebanPdN/zelda-tmc-3ds) / Project Picori | GBA→3DS 硬件层与平台代码参考 | GPL-3.0 |
+| [sergiomanzur/ariaOfSorrow-recomp](https://github.com/sergiomanzur/ariaOfSorrow-recomp) | **仅参考**功能清单与符号表/hook 思路，**不引入其代码** | PolyForm Noncommercial |
+| [agbcc](https://github.com/jiangzhengwenjz/agbcc) | 反编译用的 GCC 2.95 时代编译器 | GPL（GCC 派生） |
+
+详见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。
+
+## 构建
+
+> ⏳ 待里程碑 M1 实现。构建输出目标为 `.cia`。构建说明将写入 [platform/3ds/README.md](platform/3ds/README.md)。
+
+## 里程碑
+
+见 [ROADMAP.md](ROADMAP.md)。
+
+## 许可
+
+本项目源码采用 **GPL-3.0**，见 [LICENSE](LICENSE)。第三方代码、字体与库各自遵循对应许可，见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。本项目不授予任何人对 Konami / 任天堂知识产权（角色、美术、音乐、文本等）的权利。
