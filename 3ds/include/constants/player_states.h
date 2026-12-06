@@ -1,0 +1,27 @@
+#ifndef CONSTANTS_PLAYER_STATES_H
+#define CONSTANTS_PLAYER_STATES_H
+
+/* state of the player entity (Soma_Update, Julius_Update) */
+enum {
+    PLAYER_STATE_NORMAL = 0, /* standing, walking, jumping, crouching */
+    PLAYER_STATE_WEAPON_ATTACK = 1,
+    PLAYER_STATE_SKILL_CAST = 2, /* red soul, or a sub-weapon of Julius */
+    PLAYER_STATE_SLIDE = 3,
+    PLAYER_STATE_HEAVY_LANDING = 4,
+    PLAYER_STATE_HIGH_JUMP = 5,
+    PLAYER_STATE_CEILING_IMPACT = 6, /* Soma only */
+    PLAYER_STATE_DIVE_ATTACK = 7,
+    PLAYER_STATE_BAT_FORM = 8, /* Soma only */
+    PLAYER_STATE_TRANSFORMATION_DASH = 9, /* Soma only */
+    PLAYER_STATE_BLUE_SOUL = 10, /* Soma: casting pose of a blue soul */
+    JULIUS_STATE_GRAND_CROSS_CAST = 10,
+    JULIUS_STATE_ABILITY_DASH = 11,
+    PLAYER_STATE_GROUND_HURT = 12,
+    PLAYER_STATE_KNOCKBACK = 13,
+    PLAYER_STATE_KNOCKBACK_FROM_IMPULSE = 14,
+    PLAYER_STATE_STATUS_REACTION = 15, /* Soma only */
+    PLAYER_STATE_DEATH = 16,
+    PLAYER_STATE_SCRIPTED_ANIMATION = 17
+};
+
+#endif // CONSTANTS_PLAYER_STATES_H

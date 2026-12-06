@@ -1,0 +1,10 @@
+# 构建产物
+build/
+*.o
+*.elf
+*.map
+*.smdh
+
+# ROM（绝不入库）
+*.gba
+baserom*.gba
