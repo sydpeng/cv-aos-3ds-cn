@@ -59,6 +59,10 @@
 
 见 [ROADMAP.md](ROADMAP.md)。
 
+## 进度
+
+见 [STATUS.md](STATUS.md)。
+
 ## 许可
 
 本项目源码采用 **GPL-3.0**，见 [LICENSE](LICENSE)。第三方代码、字体与库各自遵循对应许可，见 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)。本项目不授予任何人对 Konami / 任天堂知识产权（角色、美术、音乐、文本等）的权利。
