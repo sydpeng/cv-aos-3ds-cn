@@ -83,6 +83,9 @@ void MPlayFadeOut(struct MP2KPlayerState *mplayInfo, u16 speed)
 
 void m4aSoundInit(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
 
     CPU_COPY_32((void *)((s32)SoundMainRAM & ~1), SoundMainRAM_Buffer, sizeof(SoundMainRAM_Buffer));
@@ -101,11 +104,17 @@ void m4aSoundInit(void)
 
 void m4aSoundMain(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     SoundMain();
 }
 
 void m4aSongNumStart(u16 n)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -116,6 +125,9 @@ void m4aSongNumStart(u16 n)
 
 void m4aSongNumStartOrChange(u16 n)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -132,6 +144,9 @@ void m4aSongNumStartOrChange(u16 n)
 
 void m4aSongNumStartOrContinue(u16 n)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -147,6 +162,9 @@ void m4aSongNumStartOrContinue(u16 n)
 
 void m4aSongNumStop(u16 n)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -158,6 +176,9 @@ void m4aSongNumStop(u16 n)
 
 void m4aSongNumContinue(u16 n)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -169,6 +190,9 @@ void m4aSongNumContinue(u16 n)
 
 void m4aMPlayAllStop(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
 
     for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
@@ -179,6 +203,9 @@ void m4aMPlayContinue(struct MP2KPlayerState *mplayInfo) { MPlayContinue(mplayIn
 
 void m4aMPlayAllContinue(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
 
     for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
@@ -189,6 +216,9 @@ void m4aMPlayFadeOut(struct MP2KPlayerState *mplayInfo, u16 speed) { MPlayFadeOu
 
 void m4aMPlayFadeOutTemporarily(struct MP2KPlayerState *mplayInfo, u16 speed)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     if (mplayInfo->lockStatus == ID_NUMBER) {
         mplayInfo->lockStatus++;
         mplayInfo->fadeCounter = speed;
@@ -200,6 +230,9 @@ void m4aMPlayFadeOutTemporarily(struct MP2KPlayerState *mplayInfo, u16 speed)
 
 void m4aMPlayFadeIn(struct MP2KPlayerState *mplayInfo, u16 speed)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     if (mplayInfo->lockStatus == ID_NUMBER) {
         mplayInfo->lockStatus++;
         mplayInfo->fadeCounter = speed;
@@ -212,6 +245,9 @@ void m4aMPlayFadeIn(struct MP2KPlayerState *mplayInfo, u16 speed)
 
 void m4aMPlayImmInit(struct MP2KPlayerState *mplayInfo)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 trackCount = mplayInfo->trackCount;
     struct MP2KTrack *track = mplayInfo->tracks;
 
@@ -379,6 +415,9 @@ void SampleFreqSet(u32 freq)
 
 void m4aSoundMode(u32 mode)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     struct SoundMixerState *soundInfo = SOUND_INFO_PTR;
     u32 temp;
 
@@ -469,6 +508,9 @@ void SoundClear(void)
 
 void m4aSoundVSyncOff(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     struct SoundMixerState *soundInfo = SOUND_INFO_PTR;
 
     if (soundInfo->lockStatus >= ID_NUMBER && soundInfo->lockStatus <= ID_NUMBER + 1) {
@@ -489,6 +531,9 @@ void m4aSoundVSyncOff(void)
 
 void m4aSoundVSyncOn(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     struct SoundMixerState *soundInfo = SOUND_INFO_PTR;
     u32 lockStatus = soundInfo->lockStatus;
 
@@ -1077,6 +1122,9 @@ void CgbSound(void)
 
 void m4aMPlayTempoControl(struct MP2KPlayerState *mplayInfo, u16 tempo)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     if (mplayInfo->lockStatus == ID_NUMBER) {
         mplayInfo->lockStatus++;
         mplayInfo->tempoScale = tempo;
@@ -1087,6 +1135,9 @@ void m4aMPlayTempoControl(struct MP2KPlayerState *mplayInfo, u16 tempo)
 
 void m4aMPlayVolumeControl(struct MP2KPlayerState *mplayInfo, u16 trackBits, u16 volume)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
     u32 bit;
     struct MP2KTrack *track;
@@ -1118,6 +1169,9 @@ void m4aMPlayVolumeControl(struct MP2KPlayerState *mplayInfo, u16 trackBits, u16
 
 void m4aMPlayPitchControl(struct MP2KPlayerState *mplayInfo, u16 trackBits, s16 pitch)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
     u32 bit;
     struct MP2KTrack *track;
@@ -1150,6 +1204,9 @@ void m4aMPlayPitchControl(struct MP2KPlayerState *mplayInfo, u16 trackBits, s16 
 
 void m4aMPlayPanpotControl(struct MP2KPlayerState *mplayInfo, u16 trackBits, s8 pan)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
     u32 bit;
     struct MP2KTrack *track;
@@ -1192,6 +1249,9 @@ void ClearModM(struct MP2KTrack *track)
 
 void m4aMPlayModDepthSet(struct MP2KPlayerState *mplayInfo, u16 trackBits, u8 modDepth)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
     u32 bit;
     struct MP2KTrack *track;
@@ -1225,6 +1285,9 @@ void m4aMPlayModDepthSet(struct MP2KPlayerState *mplayInfo, u16 trackBits, u8 mo
 
 void m4aMPlayLFOSpeedSet(struct MP2KPlayerState *mplayInfo, u16 trackBits, u8 lfoSpeed)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
     u32 bit;
     struct MP2KTrack *track;

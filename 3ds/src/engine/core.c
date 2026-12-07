@@ -237,6 +237,15 @@ void Entity_UpdateAll(void)
         {
             if (entity->updateFunc != NULL)
             {
+#ifdef AOS_3DS
+                {
+                    static int dbg = 0;
+                    if (dbg < 40) {
+                        printf("ENT %d ptr=%p upd=%p id=%d\n", slot, (void*)entity, (void*)entity->updateFunc, entity->enemyId);
+                        dbg++;
+                    }
+                }
+#endif
                 entity->updateFunc(entity);
                 Hit_UpdateTimers(entity);
                 if (entity->deleteRequested)

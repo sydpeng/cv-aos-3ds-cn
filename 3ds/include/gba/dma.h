@@ -25,6 +25,45 @@
 #define REG_DMA2_CNT_L (REG_DMA2 + 8)
 #define REG_DMA2_CNT_H (REG_DMA2 + 10)
 
+#ifdef AOS_3DS
+/* 原生构建：DMA 立即执行拷贝/填充（同步完成），不再写寄存器。
+ * 仅处理立即模式（DMA_START_NOW）；VBlank/HBlank/特殊模式暂跳过。 */
+static inline void aos_dma_transfer(u32 src, u32 dst, u32 cnt) {
+    u32 count = cnt & 0xFFFF;
+    if (count == 0) count = 0x10000; /* GBA：DMA 计数值 0 表示 0x10000（65536）个字 */
+    int mode = (cnt >> 28) & 3;
+    if (mode != 0) return; /* 非立即模式 */
+    int is32 = (cnt >> 26) & 1;
+    int srcFixed = (cnt >> 24) & 1;
+    int dstFixed = (cnt >> 22) & 1;
+
+    if (is32) {
+        u32 *s = (u32 *)src;
+        u32 *d = (u32 *)dst;
+        if (srcFixed) {
+            u32 v = *s;
+            for (u32 i = 0; i < count; i++) d[i] = v;
+        } else if (dstFixed) {
+            for (u32 i = 0; i < count; i++) d[0] = s[i];
+        } else {
+            for (u32 i = 0; i < count; i++) d[i] = s[i];
+        }
+    } else {
+        u16 *s = (u16 *)src;
+        u16 *d = (u16 *)dst;
+        if (srcFixed) {
+            u16 v = *s;
+            for (u32 i = 0; i < count; i++) d[i] = v;
+        } else if (dstFixed) {
+            for (u32 i = 0; i < count; i++) d[0] = s[i];
+        } else {
+            for (u32 i = 0; i < count; i++) d[i] = s[i];
+        }
+    }
+}
+
+#define DMA_SET(channel, src, dst, cnt) aos_dma_transfer((u32)(src), (u32)(dst), (u32)(cnt))
+#else
 #define DMA_SET(channel, src, dst, cnt)                                        \
     {                                                                          \
         vu32 *dma_ = (vu32 *)REG_DMA##channel;                                 \
@@ -33,6 +72,7 @@
         dma_[2]    = (vu32)cnt;                                                \
         dma_[2];                                                               \
     }
+#endif
 
 #define DMA_FILL(channel, val, dst, size, bit)                                 \
     {                                                                          \

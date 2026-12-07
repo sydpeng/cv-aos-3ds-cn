@@ -14,6 +14,7 @@
 /* SWI 0x0B —— 内存拷贝/填充 */
 void CpuSet(const void *src, void *dest, u32 control) {
     u32 count = control & 0x1FFFFF;
+    if (count == 0) count = 0x10000; /* CpuSet 计数值 0 表示 0x10000 */
     u32 isFill = (control >> 24) & 1;
     u32 is32bit = (control >> 26) & 1;
     if (is32bit) {
@@ -128,10 +129,6 @@ void LZ77UnCompWram(const u32 *src, void *dest) {
 void IntrWait(s32 flagClear, s32 interruptFlags) {
     (void)flagClear;
     (void)interruptFlags;
-}
-
-/* SWI 0x05 —— 等待 VBlank（暂 no-op） */
-void VBlankIntrWait(void) {
 }
 
 /* SWI 0x00 —— 软复位（暂 no-op） */

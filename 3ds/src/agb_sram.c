@@ -66,6 +66,12 @@ u32 VerifySramFast_Core(const u8* src, u8* dst, u32 size)
  */
 void SetSramFastFunc(void)
 {
+#ifdef AOS_3DS
+    /* 原生构建：直接指向 C 函数，不再拷贝/跳转 ARM 代码 */
+    gReadSramFast = (void (*)(const void *, void *, u32))ReadSramFast_Core;
+    gVerifySramFast = (u32 (*)(const void *, void *, u32))VerifySramFast_Core;
+    return;
+#endif
     u16 *src;
     u16 *dst;
     u16 size;

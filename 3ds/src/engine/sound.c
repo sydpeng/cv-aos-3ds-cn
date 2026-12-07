@@ -43,6 +43,9 @@ static u32 sSoundModeFreqTable[] = {
  */
 void StartSong(u16 song)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     struct MP2KPlayerState *mplayInfo;
 
     if (song < MUS_COUNT)
@@ -73,6 +76,9 @@ void StartSong(u16 song)
  */
 void AudioCommand(u16 command)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     s32 i;
 
     if (command >= (AUDIO_FREQ(SOUND_MODE_FREQ_05734) - 1) && command <= (AUDIO_FREQ(SOUND_MODE_FREQ_42048) - 1))
@@ -241,6 +247,9 @@ void MPlayVolumeSet(u16 player, u16 step, u16 volume)
  */
 void MPlayVolumeUpdate(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     u8 i;
     struct MusicPlayerVolume *mplayVolume;
     s32 newVolume;
@@ -313,6 +322,9 @@ void MPlayVolumeUpdate(void)
  */
 void InitializeAudio(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     u8 i;
 
     m4aSoundInit();
@@ -344,6 +356,9 @@ void InitializeAudio(void)
  */
 void AudioVSync(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     m4aSoundMain();
     MPlayVolumeUpdate();
 }
@@ -355,6 +370,9 @@ void AudioVSync(void)
  */
 void PlaySong(u16 song)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     if (song < 0x400)
     {
         StartSong(song);
@@ -382,6 +400,9 @@ void PlaySong(u16 song)
  */
 void ResetAudio(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
     u8 i;
 
     m4aSoundMode(DEFAULT_SOUND_MODE);

@@ -502,6 +502,23 @@ s32 Target_GetX(struct EwramData_EntityData *entity)
 /**
  * @brief 6CD78 | Target y position (16.16).
  */
+#ifdef AOS_3DS
+static inline int Target_IsValidEntity(const void *p)
+{
+    u32 a = (u32)p;
+    int valid = (a >= 0x00100000u && a < 0x00B00000u);
+    if (!valid) {
+        static int dbg = 0;
+        if (dbg < 8) {
+            printf("BAD TARGET %p  player=%p\n", p, gEwramData->playerState.player);
+            dbg++;
+        }
+    }
+    /* 3DS 映像加载在 0x00100000..0x00B00000；实体指针必然落在该范围内 */
+    return valid;
+}
+#endif
+
 s32 Target_GetY(struct EwramData_EntityData *entity)
 {
     if (gEwramData->gameState.linkPlay)
@@ -520,7 +537,11 @@ s32 Target_GetPixelX(struct EwramData_EntityData *entity)
 
     if (!gEwramData->gameState.linkPlay)
     {
+        #ifdef AOS_3DS
+        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+#else
         if (gEwramData->playerState.enemyTarget == NULL)
+#endif
             target = entity;
         else
             target = gEwramData->playerState.enemyTarget;
@@ -541,7 +562,11 @@ s32 Target_GetPixelY(struct EwramData_EntityData *entity)
 
     if (!gEwramData->gameState.linkPlay)
     {
+        #ifdef AOS_3DS
+        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+#else
         if (gEwramData->playerState.enemyTarget == NULL)
+#endif
             target = entity;
         else
             target = gEwramData->playerState.enemyTarget;
@@ -586,7 +611,11 @@ s32 Target_GetVelocityY(struct EwramData_EntityData *entity)
  */
 s32 Target_GetFlipXOrOpposite(struct EwramData_EntityData *entity)
 {
-    if (gEwramData->playerState.enemyTarget == NULL)
+    #ifdef AOS_3DS
+        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+#else
+        if (gEwramData->playerState.enemyTarget == NULL)
+#endif
         return entity->flipX ^ 1;
     return gEwramData->playerState.enemyTarget->flipX;
 }
@@ -654,7 +683,11 @@ s32 Target_IsInRect(s32 left_, s32 top_, s32 width_, s32 height_)
     u16 width = width_;
     u16 height = height_;
 
-    if (gEwramData->playerState.enemyTarget == NULL)
+    #ifdef AOS_3DS
+        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+#else
+        if (gEwramData->playerState.enemyTarget == NULL)
+#endif
         return 0;
     return Entity_IsInRect(gEwramData->playerState.enemyTarget, (s16)left, (s16)top, (u16)width, (u16)height);
 }

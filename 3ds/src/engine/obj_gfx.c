@@ -483,10 +483,17 @@ void Sprite_Init(void)
     gEwramData->spriteSlots[0].prev = -1;
     gEwramData->spriteSlots[0xEF].next = -1;
     __Obj_InstallCallbacks_from_thumb();
+#ifdef AOS_3DS
+    /* 原生构建：精灵绘制直接走 C 函数指针，不拷贝/跳转 ARM 机器码。
+     * gameplay.h 里的声明是 void(void)（TODO 未定类型），此处 cast 到真实签名。 */
+    gSpriteDrawFunc = (s32 (*)(struct EwramData_EntityData *))Sprite_DrawPartsArm;
+    gSpriteDrawAffineFunc = (s32 (*)(struct EwramData_EntityData *))Sprite_DrawPartsAffineArm;
+#else
     CPU_COPY_32(Sprite_DrawPartsArm, gSpriteDrawArmCode, 0x400);
     CPU_COPY_32(Sprite_DrawPartsAffineArm, gSpriteDrawAffineArmCode, 0x600);
     gSpriteDrawFunc = (s32 (*)(struct EwramData_EntityData *))gSpriteDrawArmCode;
     gSpriteDrawAffineFunc = (s32 (*)(struct EwramData_EntityData *))gSpriteDrawAffineArmCode;
+#endif
 }
 
 static inline void* TileAddress(s32 offset)

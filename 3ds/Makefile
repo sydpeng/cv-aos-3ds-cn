@@ -25,7 +25,7 @@ CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) \
 LDFLAGS := -specs=3dsx.specs $(ARCH) -Wl,-Map,$(TARGET).map \
            -Wl,--gc-sections -L$(CTRULIB)/lib
 
-LIBS := -lctru -lm
+LIBS := -lcitro2d -lcitro3d -lctru -lm
 
 # 所有源文件：src/**/*.c + port/*.c + 顶层 main_3ds.c rom_loader.c
 # 排除 agb_print.c（GBA 调试打印，含 BIOS SWI 汇编，已由 port_bios.c stub AGBAssert）
