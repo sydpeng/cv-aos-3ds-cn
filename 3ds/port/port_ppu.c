@@ -4,9 +4,9 @@
 #include "gba/display.h"
 
 /*
- * AoS 软件 PPU（聚焦实现）。
+ * AoS 软件 PPU。
  * 读取 gRegBase（PPU 寄存器）、gVram、gPalram、gOam，渲染一帧到 RGBA8 帧缓冲。
- * 当前支持：文字背景（Mode 0/1）、普通精灵（非仿射）。仿射/窗口/混合后续补。
+ * 已实现：文字/仿射/位图三种背景 + 普通精灵。窗口/颜色混合/仿射精灵后续补。
  */
 
 #define SCREEN_W 240

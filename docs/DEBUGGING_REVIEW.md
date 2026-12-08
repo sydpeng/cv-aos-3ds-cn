@@ -1,14 +1,14 @@
-# 调试复盘 / Debugging Review — 2026-12-07
+# 调试复盘 / Debugging Review — 2026-12-08
 
 > 项目：《恶魔城 晓月圆舞曲》Nintendo 3DS 原生双屏移植（简体中文）
 > 仓库：https://github.com/sydpeng/cv-aos-3ds-cn
-> 本文记录 M1（跑起来）阶段「真机运行时调试」的进展、已修复问题、当前阻塞点与下一步计划。
+> 本文记录 M1（跑起来）阶段「运行时调试」的进展、已修复问题、当前阻塞点与下一步计划。
 
 ---
 
 ## 一、今日进展（一句话总结）
 
-**游戏已经能在真机 3DS 上跑起来了**：加载 ROM → 初始化 → 进入游戏循环 → **敌人 AI 开始更新**（翼骷髅、格雷厄姆等敌人都开始跑逻辑了）。离「稳定出画面」只差最后一步。
+**游戏已经出画面了**：加载 ROM → 初始化 → 进入游戏循环 → **Konami 标志/标题画面可见**。剩余 PPU 渲染细节（仿射变换精度、HBlank、窗口/混合）校准中。
 
 ## 二、启动序列崩溃逐个击破（已修复）
 
@@ -32,49 +32,40 @@ ROM 查找改为：先找 `.3dsx` 同级目录的 `aos.gba`，再回退 SD 根�
 
 ---
 
-## 四、当前阻塞问题（❗ 求大神一起看）
+## 四、指针重映射崩溃（✅ 已解决）与后续修复
 
-### 症状
-真机崩溃，崩溃转储里出现**确定性的垃圾指针 `0xD96077FA`**（多次崩溃一致）。反汇编 + addr2line 定位到 `WingedSkeleton_UpdateFly`（敌人 AI），但代码转储里的指令在我的 `.text` 里**根本不存在**——说明 CPU 实际上**跳进了 `gRom`（ROM 数据缓冲区）把 ROM 数据当代码执行**，撞到「未定义指令」异常。
+### 指针重映射（已解决）
+原「dumb remap」把 `.data` 里的函数指针也错改成 `gRom+偏移`，导致真机跳进 ROM 数据崩溃（`0xD96077FA`）。最终方案：
 
-### 根因（已定位）
-`.data` 段里有原始 GBA ROM 指针 `0x08xxxxxx`，分两种：
+- **函数指针（bit0=1）** → 映射到原生 C 函数（`patch_rom_pointers.py` 构建期处理）
+- **数据指针（bit0=0，在 `.data`/`.rodata`）** → `gRom + 偏移`（构建期 `patch_rom_pointers.py`）
+- **数据指针（bit0=0，在 gRom 的 `.rodata` 区域 0x0E0334-0x4F0B14）** → 运行时精确扫 `.rodata` 区域重映射，避开 `.data` 图形压缩数据的假阳性
 
-| 类型 | 特征 | 正确处理 |
-|---|---|---|
-| **数据指针** | 偶数地址（4 字节对齐） | 改成 `gRom + 偏移` |
-| **函数指针** | 奇数地址（bit0=1，THUMB） | 映射到**原生 C 函数**，绝不能指向 gRom |
+### 显示链路（已解决）
+- 上屏黑屏：citro2d 着色器在模拟器（Azahar）渲染不出 → 改用 **raw-gfx 直接写 gfx 帧缓冲**
+- 画面撕裂：补双缓冲 + `gspWaitForVBlank` 60Hz 同步 + LUT 消除每像素除法
 
-我现在的做法是「dumb remap」：启动时遍历 `.data`，把 `0x08xxxxxx` 统一改成 `gRom + 偏移`。**这会把函数指针也错改成 gRom 偏移，游戏调用时就跳进 ROM 数据 → 崩溃。**
+### PPU 渲染（已重构）
+- text/affine/bitmap 三种背景独立渲染函数
+- 大尺寸 Text BG 多 screen block 寻址
+- 同优先级 BG 覆盖顺序（BG0 在 BG1 之上）
+- 仿射 BG：8 位瓦片入口 + 逆映射（含旋转中心）
 
-参考权威文档（GBANoCable《decomp → native port》）：
-> *words that hold addresses of functions must be rewritten to native functions; a data description tells you which words are safe to treat that way*
-
-即：**必须有一份「数据描述」标明 `.data` 里每个 4 字节字是「数据指针」还是「函数指针」**，分别处理。我现在缺这份描述。
-
-### 相关文件
-- `port/port_rom.c` — 当前的「dumb remap」实现（`remap_rom_pointers()`）
-- `gen_asset_offsets.py` — 已能解析 `cvaos_us.map`，可扩展生成「数据描述」
-- `cvaos_us.map` — 反编译的符号表（含所有 ROM 函数/数据地址）
-
-### 已验证的关键事实（供排查参考）
-- `gEwramData` 正确等于 `gEwram`（0x00A82B48），无偏移 bug
-- 代码是 **ARM 模式**（非 THUMB，Makefile 没加 `-mthumb`）
-- `.data` 段实际含 `0x08xxxxxx`：约 1 个奇数(函数指针) + 若干偶数(数据指针)
-- 崩溃转储格式（Luma3DS）：magic `0xDEADC0DE/0xDEADCAFE`，头 0x28 字节，寄存器转储 92 字节，代码转储 96 字节
+### 当前阻塞（下一步）
+仿射变换精度校准、HBlank 动态修改、窗口/颜色混合。排查顺序见 `WORKFLOW.md`。
 
 ---
 
 ## 五、下一步计划
 
-### 近期（让游戏稳定出画面）
-1. **生成「数据描述」**：扩展 `gen_asset_offsets.py`，用 `cvaos_us.map` 区分 `.data` 里每个 `0x08xxxxxx` 是函数还是数据地址
-2. **精确重映射**：函数指针 → 原生函数符号表；数据指针 → `gRom + 偏移`
-3. 验证真机不再跳进 ROM 数据
-4. 检查 PPU 软件渲染是否正常出画面
+### 近期（PPU 渲染校准到可玩）
+1. **搭 parity 逐像素对比**：导出我们 PPU 的帧缓冲 + 原版 GBA（mGBA）帧缓冲，逐像素 diff，精确定位花屏
+2. **仿射变换精度校准**（旋转中心、缩放参数）
+3. **HBlank 动态修改**（BG 参数中途改写的反映）
+4. **窗口 / 颜色混合**（半透明、淡入淡出）
+5. 输入映射（3DS 按键 → GBA `REG_KEY_INPUT`）
 
 ### 中期（M1 完成）
-5. 输入映射（3DS 按键 → GBA `REG_KEY_INPUT`）
 6. 归档 SRAM 存档
 7. 音频（用 agbplay 核心替换 m4a stub）
 
