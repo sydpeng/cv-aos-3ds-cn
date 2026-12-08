@@ -44,8 +44,12 @@ typedef s32 (*MenuPageFunc)(struct EwramData_EntityData *ent);
 
 struct SoulTypeIcons;
 
+#ifndef AOS_PC
 extern const MenuPageFunc sPauseMenuPageOpenFuncs[];
+#endif
+#ifndef AOS_PC
 extern const MenuPageFunc sPauseMenuPageUpdateFuncs[];
+#endif
 
 /* States of SoulTypeSelector (entity->state). */
 enum {

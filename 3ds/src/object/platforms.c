@@ -20,7 +20,9 @@
 #include "constants/hit_flags.h"
 
 extern s32 Entity_MoveWithBoxCollision(struct EwramData_EntityData *, s32, s32, s32, s32, s32, s32);
+#ifndef AOS_PC
 extern u8 sWarpLightPaletteSteps[];
+#endif
 
 u8 InputChallengePlatform_LoadGraphics(struct EwramData_EntityData *entity);
 void InputChallengePlatform_SpawnEffect(struct EwramData_EntityData *, s32, s32, u8);

@@ -21,7 +21,9 @@
 #include "main_menu.h"
 #include "data/data_4F1444.h"
 #include "constants/game_flags.h"
+#ifndef AOS_PC
 extern int sprintf(char *, const char *, ...);
+#endif
 
 const u16 sDebugEventMenuPalette[] = {
     0x7FFF, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,

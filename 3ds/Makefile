@@ -43,7 +43,11 @@ $(BUILD)/%.o: %.c
 $(TARGET).elf: $(OBJS) port/port_assets.ld
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS) -Wl,-T,port/port_assets.ld
 
+# 构建期 patch：链接后把 .data/.rodata 里的 GBA ROM 指针改写成原生地址
+DECOMP_ELF := $(HOME)/Documents/aos-build/cvaos-decomp/cvaos_us.elf
+
 $(TARGET).3dsx: $(TARGET).elf
+	python3 patch_rom_pointers.py $(TARGET).elf $(DECOMP_ELF)
 	$(3DSXTOOL) $< $@
 	@echo "生成 $@"
 

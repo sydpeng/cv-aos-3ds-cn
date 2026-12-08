@@ -8,7 +8,9 @@
 #include "data/data_0E1CD0.h"
 
 extern s32 gTextGlyphRows[];
+#ifndef AOS_PC
 extern u32 sTextEntries[];
+#endif
 
 /**
  * @brief Convert the selected bitmap rows into twelve packed 4bpp scratch words

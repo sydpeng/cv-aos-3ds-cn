@@ -214,7 +214,9 @@ const u8 sDebugMenuSelectText[] = "Please select.\n";
 const u8 sDebugExitEmptyText[] = " ";
 const u8 sDebugExitCursorText[0x4] = ">";
 
-extern u8 *sTextEntries[0xB4F]; /* States of TitleLogo (entity->state). */
+#ifndef AOS_PC
+extern u8 *sTextEntries[0xB4F];
+#endif /* States of TitleLogo (entity->state). */
 enum {
     TITLE_LOGO_STATE_WAIT = 0,
     TITLE_LOGO_STATE_FADE_1 = 1,

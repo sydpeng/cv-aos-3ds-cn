@@ -37,7 +37,9 @@ struct OrbitPoint {
     u16 angle;
     s16 radius;
 };
+#ifndef AOS_PC
 extern const struct OrbitPoint sManEaterHeadOrbitPoints[];
+#endif
 
 /* States of ManEaterProjectile (entity->state). */
 enum {

@@ -30,7 +30,9 @@
  * included: it declares the function without parameters). */
 extern void Bg_UpdateScrollModes(s32 unused);
 
+#ifndef AOS_PC
 extern int sprintf(char *, const char *, ...);
+#endif
 
 const u8 sDebugTestsObjHitPath[] = "../graph/dr_objhit.h";
 const u8 sDebugTestsObjPrefix[] = "obj_";

@@ -16,98 +16,282 @@
 #include "constants/room_entities.h"
 #include "constants/soul_types.h"
 
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811E9FC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811EB8C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811EC1C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811F60C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811F69C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812338C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812341C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812A80C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812AC5C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812AD6C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812C89C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812C92C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812C9BC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812F37C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812F48C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812F59C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812F98C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812FA1C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812FAAC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081333CC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081334DC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081335EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08134EAC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081351BC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081362BC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0813634C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081374DC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081375EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081376FC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0813CE9C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0813ED5C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814076C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08140D5C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08140DEC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814113C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814124C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08141A8C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08141B1C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08141BAC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081434CC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081435DC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081436EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08144B9C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08144CAC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08144EBC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814611C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814662C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08146B3C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814B9AC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814BABC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814BB4C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081532EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081533FC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08153A3C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08153BCC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08153D5C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815433C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815464C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815495C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08155DCC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08155E5C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08155EEC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815680C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081576EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081577FC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815A4AC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815A53C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815BB8C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815BC1C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815BCAC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815BF6C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815C07C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815C18C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D17C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D20C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D29C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D68C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D71C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D7AC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D83C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D8CC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D95C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815D9EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DA7C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DB0C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DB9C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DC2C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DCBC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DD4C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DEFC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815DF8C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815E01C;
+#endif
 extern struct RoomDefinition sChaoticRealmPortalDestinationRoom1;
 extern struct RoomDefinition sRealm00;
 extern struct RoomDefinition sRealm01;
@@ -185,99 +369,285 @@ extern struct RoomEntityRecord sRealm37Entities[];
 extern struct RoomEntityRecord sRealm38Entities[];
 extern struct RoomEntityRecord sRealm39Entities[];
 extern struct RoomEntityRecord sRealm40Entities[];
+#ifndef AOS_PC
 extern u32 sConveyorSwitchBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u32 sDebugBgDispTestBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u32 sEventSceneEndingTransformationPalette[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119870[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198A0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198A8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198B0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198B8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198C0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198D8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198E0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198E8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198F0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198F8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119930[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119938[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119940[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119950[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119958[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119960[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119980[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119988[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119990[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119998[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199A0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199A8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199B0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199D0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199D8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199E0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199E8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199F0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199F8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A30[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A38[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A40[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A60[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A68[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A70[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A78[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A80[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A88[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A90[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A98[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AB8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AC0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AC8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AD0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AD8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AE0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AE8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B10[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B18[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B20[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B28[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B30[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B38[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B40[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B48[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B50[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B60[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B68[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B70[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B78[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B80[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B98[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BA0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BA8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BB0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BB8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BC8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BD0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BD8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BE0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BE8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BF0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119BF8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119C00[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119C08[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_08119C10[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811A320[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811A9E4[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811AF08[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811B06C[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811B590[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811BAB4[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811BFD8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811C4FC[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811CF88[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811D4AC[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811D4D0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811D5F4[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811D698[];
+#endif
 
 /* Room 0: map cell (1, 37), 1 x 1 screen. Items: Chaos Ring (all souls). */
 struct RoomBgLayerDefinition sRealm00Layers[] = {

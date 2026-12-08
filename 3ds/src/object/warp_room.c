@@ -44,7 +44,9 @@ struct WarpLightPaletteStep
     u16 unk_2;
 };
 
+#ifndef AOS_PC
 extern const struct WarpLightPaletteStep sWarpLightPaletteSteps[12];
+#endif
 
 /* States of WarpRoom (entity->state). */
 enum {

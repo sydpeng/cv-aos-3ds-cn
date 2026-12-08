@@ -28,7 +28,7 @@
 #ifdef AOS_3DS
 /* 原生构建：DMA 立即执行拷贝/填充（同步完成），不再写寄存器。
  * 仅处理立即模式（DMA_START_NOW）；VBlank/HBlank/特殊模式暂跳过。 */
-static inline void aos_dma_transfer(u32 src, u32 dst, u32 cnt) {
+static inline void aos_dma_transfer(uintptr_t src, uintptr_t dst, u32 cnt) {
     u32 count = cnt & 0xFFFF;
     if (count == 0) count = 0x10000; /* GBA：DMA 计数值 0 表示 0x10000（65536）个字 */
     int mode = (cnt >> 28) & 3;
@@ -62,7 +62,7 @@ static inline void aos_dma_transfer(u32 src, u32 dst, u32 cnt) {
     }
 }
 
-#define DMA_SET(channel, src, dst, cnt) aos_dma_transfer((u32)(src), (u32)(dst), (u32)(cnt))
+#define DMA_SET(channel, src, dst, cnt) aos_dma_transfer((uintptr_t)(src), (uintptr_t)(dst), (u32)(cnt))
 #else
 #define DMA_SET(channel, src, dst, cnt)                                        \
     {                                                                          \

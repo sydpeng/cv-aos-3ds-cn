@@ -22,7 +22,9 @@
 #include "entity_common.h"
 
 struct OrbitPoint { u16 angle; u8 radiusX,radiusY; u16 scale; u16 padding; };
+#ifndef AOS_PC
 extern struct OrbitPoint sEventSceneEndingOrbitPoints[];
+#endif
 
 /* entity->subState of EventSceneEnding_PlayTransformation */
 enum {

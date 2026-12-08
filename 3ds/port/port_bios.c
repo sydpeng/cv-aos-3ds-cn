@@ -104,21 +104,26 @@ void LZ77UnCompWram(const u32 *src, void *dest) {
     u8 *out = (u8 *)dest;
     u32 header = in[0] | (in[1] << 8) | (in[2] << 16) | (in[3] << 24);
     in += 4;
-    u32 lenBits = (header >> 4) & 0xF; /* 长度字段位数（标准为 4） */
-    u32 lenMask = (1u << lenBits) - 1;
+    /* 解压后大小在字节 1-3（24 位小端） */
+    u32 outLen = (header >> 8) & 0xFFFFFF;
+    u32 outCount = 0;
 
-    for (;;) {
+    while (outCount < outLen) {
         u8 flags = *in++;
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 8 && outCount < outLen; i++) {
             if (flags & 0x80) {
                 u16 token = in[0] | (in[1] << 8);
                 in += 2;
-                u32 length = ((token >> 12) & lenMask) + 3;
+                u32 length = ((token >> 12) & 0xF) + 3; /* 4 位长度字段，+3 */
                 u32 disp = token & 0xFFF;
                 const u8 *ref = out - disp - 1;
-                for (u32 j = 0; j < length; j++) *out++ = *ref++;
+                for (u32 j = 0; j < length && outCount < outLen; j++) {
+                    *out++ = *ref++;
+                    outCount++;
+                }
             } else {
                 *out++ = *in++;
+                outCount++;
             }
             flags <<= 1;
         }

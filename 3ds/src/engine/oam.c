@@ -336,7 +336,12 @@ void Obj_BuildOamFast(void)
     ObjBuildOamArmFunc build;
 
     start = 0;
+#ifdef AOS_3DS
+    /* 原生构建：直接指向原生 C 函数，不再调用拷贝到 IWRAM 的 stub 缓冲区 */
+    build = (ObjBuildOamArmFunc)Obj_BuildOamArm;
+#else
     build = (void*)gObjBuildOamArm;
+#endif
     build(gObjEntries, gOamBuffer, gObjLayers, &gObjState);
     if ((gObjState.layeredCount > 0x80) && (gObjState.flags & 2))
     {
@@ -540,7 +545,10 @@ void Obj_Init(void)
     Obj_EnableTransfer();
     Obj_SetBgLayers(0x1F, 0x1F, 0x1F, 0x1F);
     ObjAffine_InitGroups(8, 0x18);
+#ifndef AOS_3DS
+    /* GBA：把 Obj_BuildOamArm 机器码拷到 IWRAM 缓冲区。原生构建跳过（缓冲区是 stub，会溢出） */
     CPU_COPY_32(Obj_BuildOamArm, gObjBuildOamArm, 0x200);
+#endif
 }
 
 /**

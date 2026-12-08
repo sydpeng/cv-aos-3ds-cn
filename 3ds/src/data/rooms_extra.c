@@ -15,44 +15,120 @@
 #include "constants/room_entities.h"
 #include "constants/soul_types.h"
 
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811F3DC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811F4EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0811F57C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812045C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812056C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081205FC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812456C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812467C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812478C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812E46C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0812E57C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0813309C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081331AC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081332BC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081333CC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081334DC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081335EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081374DC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081375EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081376FC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0813F70C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0813F81C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0813F92C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814D3BC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814F9AC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814FA3C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814FACC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814FB5C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814FC6C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814FD7C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0814FE8C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081532EC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_081533FC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08153F9C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_0815402C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08155DCC;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08155E5C;
+#endif
+#ifndef AOS_PC
 extern struct RoomBgDimensions sRoomBgMap_08155EEC;
+#endif
 extern struct RoomDefinition sBossRushBalore;
 extern struct RoomDefinition sBossRushBigGolem;
 extern struct RoomDefinition sBossRushCreakingSkull;
@@ -101,51 +177,141 @@ extern struct RoomEntityRecord sDebugCorridor10Entities[];
 extern struct RoomEntityRecord sDebugCorridor11Entities[];
 extern struct RoomEntityRecord sDebugEventMenuRoom2Entities[];
 extern struct RoomEntityRecord sDebugTestMenuRoomEntities[];
+#ifndef AOS_PC
 extern u32 sConveyorSwitchBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u32 sDebugBgDispTestBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198B8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198C0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198D8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198E0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081198F8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119950[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119958[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119960[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119980[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119988[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119990[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119998[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199A0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199A8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199D0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199D8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_081199E0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A68[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A70[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119A78[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AF0[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119AF8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B00[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B08[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B10[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B18[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B20[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B28[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B30[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B38[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B40[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B48[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B50[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B60[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B68[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomGfx_08119B70[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811A320[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811AF08[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811B06C[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811B590[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811BFD8[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811C4FC[];
+#endif
+#ifndef AOS_PC
 extern u32 sRoomPalette_0811CA40[];
+#endif
 
 /* sDebugEventMenuRoom2: map cell (1, 5), 1 x 1 screen. */
 struct RoomBgLayerDefinition sDebugEventMenuRoom2Layers[] = {

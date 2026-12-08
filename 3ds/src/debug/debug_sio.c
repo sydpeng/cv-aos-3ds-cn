@@ -20,7 +20,9 @@
 #include "data/data_4F1444.h"
 #include "constants/songs.h"
 
+#ifndef AOS_PC
 extern int sprintf(char *, const char *, ...);
+#endif
 
 static struct DebugSioTestState sDebugSioTestState;
 

@@ -38,23 +38,41 @@ struct BladeSoulVariant {
     u8 sticksToWall; /* 0: bounces off a wall (clank, spins away); else stays and blinks out */
 };
 
+#ifndef AOS_PC
 extern u8 *sSomaDashFormAnims[];
+#endif
+#ifndef AOS_PC
 extern u8 sPlayerStatusIconPalettes[];
+#endif
+#ifndef AOS_PC
 extern void *sWeaponGfxTable[];
+#endif
+#ifndef AOS_PC
 extern void *sWeaponSpriteSheetTable[];
+#endif
+#ifndef AOS_PC
 extern u8 *sWeaponAttackAnims[];
+#endif
 extern const u16 sWeaponSwingSounds[];
 extern const u16 sJuliusWhipSounds[];
 extern const struct WeaponInfo sUnarmedWeaponInfo;
 extern const struct BladeSoulVariant sBladeSoulVariants[];
 extern const struct RedSoulShotInfo sRedSoulShotInfo[];
 extern const s16 sSkillStudentWitchWalkProfile[];
+#ifndef AOS_PC
 extern const u16 sSkillSirenNotes[];
+#endif
+#ifndef AOS_PC
 extern const u8 sSkillUneWalkProfile[];
+#endif
 extern const s16 sRedSoulWalkProbe[];
 extern const s16 sSkillGladiatorWalkProfile[];
+#ifndef AOS_PC
 extern u8 sSkillCreakingSkullFrames[];
+#endif
+#ifndef AOS_PC
 extern u8 sSkillCreakingSkullBiteFrames[];
+#endif
 extern const struct SoulKey sKeySouls[];
 extern const s16 sJuliusHolyWaterFlameWalkProfile[];
 

@@ -17,6 +17,8 @@ struct SkullMillioneFamilyVariant {
     s32 diveSpeed;
 }; /* size = 0x14 */
 
+#ifndef AOS_PC
 extern const struct SkullMillioneFamilyVariant sSkullMillioneFamilyVariants[];
+#endif
 
 #endif

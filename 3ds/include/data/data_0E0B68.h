@@ -51,10 +51,18 @@ struct YellowSoulInfo {
     s32 effectValue; // -> unk_500 (effect value)
 };
 
+#ifndef AOS_PC
 extern u8 sSomaSpriteSheet[];
+#endif
+#ifndef AOS_PC
 extern u8 sSomaGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sSomaAnimPalettes[];
+#endif
+#ifndef AOS_PC
 extern u8 sJuliusFrameList[];
+#endif
 /* Wall probe sets: a count, then that many y offsets (px) tested against walls.
  * Stand is the default; Set2 is used while action flag 0x800000 is set, Set3 in
  * state 3 or with action flag 0x8000; Set1 is not referenced. */
@@ -74,11 +82,17 @@ extern const u8 sSomaDiveAttackBoxSlow[];
 extern const u16 sAttackPowerMultipliers[];
 extern const struct StatusEffectApplication sStatusEffectApplications[];
 extern const u8 sWeaponAttackEndTimes[];
+#ifndef AOS_PC
 extern struct SoulGraphicsResources sSkillGraphicsSets[];
+#endif
 extern const u8 sRedSoulCastAnims[][2];
 extern const s32 sSkillProjectileLaunchVelocities[];
+#ifndef AOS_PC
 extern struct BlueSoulForm sBlueSoulForms[];
+#endif
+#ifndef AOS_PC
 extern u8 sSkillCreakingSkullAngles[];
+#endif
 extern const u8 sSkillCreakingSkullSegmentFrames[];
 extern const s16 sSkillCreakingSkullSegmentRadii[];
 extern const struct BlueSoulInfo sBlueSoulInfo[];

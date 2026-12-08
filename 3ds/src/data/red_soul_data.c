@@ -5,12 +5,24 @@
 #include "types.h"
 #include "data/data_4F0B18.h"
 
+#ifndef AOS_PC
 extern u8 sBladeSoulVariant0Gfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sBladeSoulVariant0Palette[];
+#endif
+#ifndef AOS_PC
 extern u8 sBladeSoulVariant0SpriteSheet[];
+#endif
+#ifndef AOS_PC
 extern u8 sBladeSoulVariant2Gfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sBladeSoulVariant2Palette[];
+#endif
+#ifndef AOS_PC
 extern u8 sBladeSoulVariant2SpriteSheet[];
+#endif
 
 const struct BladeSoulVariant sBladeSoulVariants[] = {
     [0] = {

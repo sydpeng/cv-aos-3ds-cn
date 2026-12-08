@@ -1541,7 +1541,15 @@ void ObjGfx_Decompress(void *resource)
     void *dst;
 
     dst = gEwramData->gfxDecompBuffer;
+#ifdef AOS_PC
+    {
+        u32 s = READ_32(resource + 4);
+        printf("ObjGfx_Decompress: resource=%p src=0x%08x\n", resource, s);
+        LZ77UnCompWram((void*)(uintptr_t)s, dst);
+    }
+#else
     LZ77UnCompWram((void*)READ_32(resource + 4), dst);
+#endif
 }
 
 /**

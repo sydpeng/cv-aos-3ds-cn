@@ -47,71 +47,193 @@ struct ObjectTableGraphics {
     u8 *graphics;
 };
 
+#ifndef AOS_PC
 extern u8 sDebugBgDispTestGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sDebugBgDispTestGfx2[];
+#endif
+#ifndef AOS_PC
 extern u8 sDebugBgDispTestGfx3[];
+#endif
+#ifndef AOS_PC
 extern u8 sDebugBgDispTestBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sDebugBgDispTestBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sSaveSelectGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sSaveSelectGfx2[];
+#endif
+#ifndef AOS_PC
 extern u8 sSaveMenuSpriteGfx3[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsGfx2[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsGfx3[];
+#endif
+#ifndef AOS_PC
 extern u8 sTitleScreenGfx2[];
+#endif
+#ifndef AOS_PC
 extern u8 sTitleScreenGfx3[];
+#endif
+#ifndef AOS_PC
 extern u8 sIntroCutsceneGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sIntroCutsceneGfx2[];
+#endif
+#ifndef AOS_PC
 extern u8 sLicensedByNintendoGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sGameOverGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sGameOverGfx2[];
+#endif
+#ifndef AOS_PC
 extern u8 sKonamiLogoGfx[];
+#endif
+#ifndef AOS_PC
 extern u8 sSaveSelectBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sMainMenuPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sTitleLogoBlendPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sTitleScreenBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sIntroCutsceneBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sLicensedByNintendoBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sGameOverBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sKonamiLogoBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sSoundTestMenuBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sSoundTestMenuBgMap2[];
+#endif
+#ifndef AOS_PC
 extern u32 *sMainMenuDeleteBg2Map;
+#endif
+#ifndef AOS_PC
 extern u8 sMainMenuBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sSoulTradeMenuBgMap[];
+#endif
+#ifndef AOS_PC
 extern u32 *sMainMenuCopyBg2Map;
+#endif
+#ifndef AOS_PC
 extern u8 sMainMenuBgMap2[];
+#endif
+#ifndef AOS_PC
 extern u8 sMainMenuBgMap3[];
+#endif
+#ifndef AOS_PC
 extern u8 sSoulTradeMenuBgMap2[];
+#endif
+#ifndef AOS_PC
 extern u32 *sMainMenuDeleteBg1Map;
+#endif
+#ifndef AOS_PC
 extern u32 *sMainMenuCopyBg1Map;
+#endif
+#ifndef AOS_PC
 extern u8 sMainMenuBgMap4[];
+#endif
+#ifndef AOS_PC
 extern u8 sMainMenuBgMap5[];
+#endif
+#ifndef AOS_PC
 extern u8 sMainMenuBgMap6[];
+#endif
+#ifndef AOS_PC
 extern u8 sSaveSelectBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsBgMap2[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsBgMap3[];
+#endif
+#ifndef AOS_PC
 extern u8 sCreditsBgMap4[];
+#endif
+#ifndef AOS_PC
 extern u8 sTitleScreenBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sTitleScreenBgMap2[];
+#endif
+#ifndef AOS_PC
 extern u8 sTitleScreenBgMap3[];
+#endif
+#ifndef AOS_PC
 extern u8 sIntroCutsceneBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sIntroCutsceneBgMap2[];
+#endif
+#ifndef AOS_PC
 extern u8 sIntroCutsceneBgMap3[];
+#endif
+#ifndef AOS_PC
 extern u8 sLicensedByNintendoBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sGameOverBgMap[];
+#endif
+#ifndef AOS_PC
 extern u8 sKonamiLogoBgMap[];
+#endif
 extern const u16 sMapCellRoomInfo[]; /* castle map cells, see constants/castle_map.h */
 extern const u8 sMapCellEdges[];
 extern const s8 sBreakableWallMapEdges[][2]; /* indexed by FLAG_BROKEN_WALL_* */
+#ifndef AOS_PC
 extern u8 sMapScreenBgPalette[];
+#endif
+#ifndef AOS_PC
 extern u8 sTextBgPalette[];
+#endif
+#ifndef AOS_PC
 extern const s32 sHudMapTiles[3];
+#endif
+#ifndef AOS_PC
 extern const s32 sHudMapPalettes[3];
+#endif
 extern const struct BestiaryUnusedWords sBestiaryUnusedWords;
+#ifndef AOS_PC
 extern const struct SolidObjectCallbackStorage sTriggerZoneSolidCallbacks;
+#endif
 extern const u8 sRoomDecorationVariant0AnimScript0[];
 extern const u8 sRoomDecorationVariant0AnimScript1[];
 extern const u8 sRoomDecorationVariant0AnimScript2[];
@@ -133,12 +255,20 @@ extern const struct JuliusArenaDebrisWords sJuliusArenaDebrisValues;
 extern const struct CrumblingPlatformBoxes sCrumblingPlatformBoxes;
 extern const struct SolidObjectCallbackStorage sRotatingPlatformSolidCallbacks;
 /* Object 0x36 per variant: { rotation speed * 2 / scale step, rotation speed }. */
+#ifndef AOS_PC
 extern const s16 sRotatingPlatformShapes[9][2];
+#endif
+#ifndef AOS_PC
 extern struct ObjectTableGraphics sObjectTableGraphics[12];
+#endif
 extern const struct PrologueBattleSpot sEventScenePrologueBattleSpotsA[5];
+#ifndef AOS_PC
 extern const struct PrologueBattleSpot sEventScenePrologueBattleSpotsB[2];
+#endif
 extern const u8 sEventSceneSomaAwakensPeriods[];
+#ifndef AOS_PC
 extern u8 sEventSceneJuliusBattleStartGfx[];
+#endif
 extern const struct FragmentFrames sEventSceneEndingFragmentFrames;
 extern const struct BurstFrames sEventSceneEndingBurstFrames;
 extern const struct BurstAnimations sEventSceneEndingBurstAnimations;

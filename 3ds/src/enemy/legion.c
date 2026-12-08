@@ -81,7 +81,9 @@ struct ShotData {
     s32 palette;
 };
 
+#ifndef AOS_PC
 extern const struct ShotFrames sLegionShotFrames;
+#endif
 
 /* States of Legion (entity->state), named after the update function the dispatcher calls. */
 enum {

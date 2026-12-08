@@ -79,7 +79,9 @@ static inline void Entity_AddY(struct EwramData_EntityData *entity, s16 dy)
     entity->posY.part16.integer += dy;
 }
 
+#ifndef AOS_PC
 extern void (*sPlayerInitFuncs[])(struct EwramData_EntityData *);
+#endif
 extern const EntityFunc sPlayerUpdateFuncs[];
 
 s32 Soma_TryAirJump(struct EwramData_EntityData *entity);

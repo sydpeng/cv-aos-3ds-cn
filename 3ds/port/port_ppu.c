@@ -14,7 +14,7 @@
 
 static u32 s_framebuffer[SCREEN_W * SCREEN_H];
 
-/* GBA BGR555(16bit) → RGBA8888（内存字节序 [R,G,B,A]，供 GPU_RGBA8） */
+/* GBA BGR555(16bit) → RGBA8888（内存字节序 [R,G,B,A]，供 C3D_SyncDisplayTransfer 的 RGBA8 输入） */
 static inline u32 rgb555(u16 c) {
     u32 r = (c & 0x1F) << 3;
     u32 g = ((c >> 5) & 0x1F) << 3;
@@ -52,6 +52,9 @@ static void render_text_bg(int bg) {
     const u8 *map = gVram + screenBase * 0x800;
     const u8 *tiles = gVram + charBase * 0x4000;
 
+    u32 tileW = width >> 3;         /* 瓦片列数（32 或 64） */
+    u32 hBlocks = tileW >> 5;       /* 水平 screen block 数（1 或 2） */
+
     for (int y = 0; y < SCREEN_H; y++) {
         u32 mapY = (u32)(y + vofs) & (height - 1);
         u32 tileY = mapY >> 3;
@@ -61,7 +64,14 @@ static void render_text_bg(int bg) {
             u32 tileX = mapX >> 3;
             u32 px = mapX & 7;
 
-            u16 entry = *(const u16 *)(map + (tileY * 32 + tileX) * 2);
+            /* 大尺寸 BG 的瓦片表由多个 32x32 screen block 拼接：
+             * 先水平块后垂直块，块内按 (offY*32+offX) 寻址 */
+            u32 blkX = tileX >> 5;
+            u32 blkY = tileY >> 5;
+            u32 offX = tileX & 31;
+            u32 offY = tileY & 31;
+            u32 entryIdx = (blkY * hBlocks + blkX) * 1024 + offY * 32 + offX;
+            u16 entry = *(const u16 *)(map + entryIdx * 2);
             u32 tile = entry & 0x3FF;
             u32 pal = (entry >> 12) & 0xF;
             int sx = (entry & (1 << 10)) ? (7 - (int)px) : (int)px;
@@ -72,6 +82,77 @@ static void render_text_bg(int bg) {
 
             u32 palIdx = is256 ? idx : pal * 16 + idx;
             s_framebuffer[y * SCREEN_W + x] = rgb555(((const u16 *)gPalram)[palIdx]);
+        }
+    }
+}
+
+/* 仿射背景（Mode1 BG2 / Mode2 BG2,BG3）：8 位瓦片入口 + 旋转缩放变换 */
+static void render_affine_bg(int bg) {
+    u16 bgcnt = io16(0x008 + bg * 2);
+    u32 charBase = (bgcnt >> 2) & 3;
+    u32 screenBase = (bgcnt >> 8) & 0x1F;
+    u32 size = (bgcnt >> 14) & 3;
+    static const u32 map_sizes[4][2] = { {16,16}, {32,32}, {32,16}, {16,32} };
+    u32 mapW = map_sizes[size][0];
+    u32 mapH = map_sizes[size][1];
+    const u8 *map = gVram + screenBase * 0x800;
+    const u8 *tiles = gVram + charBase * 0x4000;
+
+    u32 rb = 0x020 + (bg - 2) * 0x10;
+    s32 pa = (s16)io16(rb + 0x00);
+    s32 pb = (s16)io16(rb + 0x02);
+    s32 pc = (s16)io16(rb + 0x04);
+    s32 pd = (s16)io16(rb + 0x06);
+    s32 refX = (s32)((io16(rb + 0x0A) << 16) | io16(rb + 0x08)); /* 24.8 定点 */
+    s32 refY = (s32)((io16(rb + 0x0E) << 16) | io16(rb + 0x0C));
+    s32 refXpx = refX >> 8;
+    s32 refYpx = refY >> 8;
+
+    s32 det = pa * pd - pb * pc;
+    if (det == 0) return;
+
+    /* 逆映射（屏幕像素 → 地图像素），无空洞。
+     * 公式：sx = A(mx-x0)+B(my-y0)+x0 → 逆变换 mx=(D*dx-B*dy)/det + x0 */
+    for (int y = 0; y < SCREEN_H; y++) {
+        s32 dy = (y << 8) - refY;
+        for (int x = 0; x < SCREEN_W; x++) {
+            s32 dx = (x << 8) - refX;
+            s32 mx = (dx * pd - dy * pb) / det + refXpx;
+            s32 my = (dy * pa - dx * pc) / det + refYpx;
+            if (mx < 0 || mx >= (s32)(mapW * 8) || my < 0 || my >= (s32)(mapH * 8)) continue;
+            u32 tileX = (u32)mx >> 3;
+            u32 tileY = (u32)my >> 3;
+            u32 px = (u32)mx & 7;
+            u32 py = (u32)my & 7;
+            u8 tile = map[tileY * mapW + tileX]; /* 8 位入口 */
+            u8 idx = tile_px_8bpp(tiles, tile, (int)px, (int)py); /* 仿射 BG 是 8bpp */
+            if (idx == 0) continue;
+            s_framebuffer[y * SCREEN_W + x] = rgb555(((const u16 *)gPalram)[idx]);
+        }
+    }
+}
+
+/* 位图背景（Mode 3/4/5）：BG2 是位图帧缓冲 */
+static void render_bitmap_bg(int mode) {
+    if (mode == 4) {
+        /* 8 位调色板索引位图（240x160） */
+        const u8 *fb = (const u8 *)gVram;
+        for (int y = 0; y < SCREEN_H; y++) {
+            for (int x = 0; x < SCREEN_W; x++) {
+                u8 idx = fb[y * 240 + x];
+                if (idx == 0) continue;
+                s_framebuffer[y * SCREEN_W + x] = rgb555(((const u16 *)gPalram)[idx]);
+            }
+        }
+    } else {
+        /* 16 位 RGB555 位图（Mode3: 240x160, Mode5: 160x128） */
+        const u16 *fb = (const u16 *)gVram;
+        int w = (mode == 5) ? 160 : 240;
+        int h = (mode == 5) ? 128 : 160;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                s_framebuffer[y * SCREEN_W + x] = rgb555(fb[y * w + x]);
+            }
         }
     }
 }
@@ -166,14 +247,22 @@ void ppu_render(void) {
 
     if (dispcnt & DCNT_BLANK) return;
 
-    /* 按优先级从低到高绘制背景（3 最底，0 最顶） */
-    for (int prio = 3; prio >= 0; prio--) {
-        for (int bg = 0; bg < 4; bg++) {
-            if (!(dispcnt & (DCNT_BG0 << bg))) continue;
-            u16 bgcnt = io16(0x008 + bg * 2);
-            if ((bgcnt & 3) != (u32)prio) continue;
-            /* 仿射背景（Mode1 BG2 / Mode2 BG2,BG3）暂按文字方式近似 */
-            render_text_bg(bg);
+    if (mode >= 3) {
+        /* 位图模式：只有 BG2 位图 */
+        render_bitmap_bg(mode);
+    } else {
+        /* 按优先级从低到高绘制背景（3 最底，0 最顶）；同优先级时 BG 编号小的在上 */
+        for (int prio = 3; prio >= 0; prio--) {
+            for (int bg = 3; bg >= 0; bg--) {
+                if (!(dispcnt & (DCNT_BG0 << bg))) continue;
+                u16 bgcnt = io16(0x008 + bg * 2);
+                if ((bgcnt & 3) != (u32)prio) continue;
+                int is_affine = (mode == 1 && bg == 2) || (mode == 2 && (bg == 2 || bg == 3));
+                if (is_affine)
+                    render_affine_bg(bg);
+                else
+                    render_text_bg(bg);
+            }
         }
     }
 

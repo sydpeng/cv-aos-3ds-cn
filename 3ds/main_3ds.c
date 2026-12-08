@@ -1,7 +1,6 @@
 #include <3ds.h>
 #include <stdio.h>
 #include <string.h>
-#include <citro2d.h>
 
 /* 游戏入口 AgbMain（src/main.c），由 decomp 提供 */
 extern void AgbMain(void);
@@ -9,51 +8,51 @@ int rom_load(const char *arg0);
 extern u32 *ppu_get_framebuffer(void);
 extern void remap_rom_pointers(void);
 
-static C3D_RenderTarget *gTop;
-static C3D_Tex gFbTex;
-static u32 gFbUpload[256 * 160];
-static Tex3DS_SubTexture gSubtex;
-static C2D_Image gFbImg;
+/* 每帧：把 240×160 帧缓冲直接写进 gfx 上屏帧缓冲（旋转 90° + 拉伸 + 转 BGR8）。
+ * 不经过 citro2d 着色器（绕开模拟器对 citro2d 着色器的模拟 bug）。 */
+static u16 g_topW = 240, g_topH = 400;
 
-/* 每帧：把 240×160 帧缓冲上传到 GPU 纹理并显示到上屏（拉伸到 400×240） */
 void display_frame(void) {
-    u32 *fb = ppu_get_framebuffer();
-    for (int y = 0; y < 160; y++)
-        memcpy(&gFbUpload[y * 256], &fb[y * 240], 240 * sizeof(u32));
+    u32 *src = ppu_get_framebuffer();                          /* 240x160 RGBA8888 (0xAABBGGRR) */
+    u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL); /* BGR8 */
+    if (!fb) return;
 
-    C3D_TexUpload(&gFbTex, gFbUpload);
+    /* 预计算缩放/旋转的源坐标查找表，消除每像素除法 */
+    static u16 sx_lut[800];
+    static u16 sy_lut[800];
+    static int inited = 0;
+    if (!inited) {
+        for (int i = 0; i < g_topH; i++) sx_lut[i] = i * 240 / g_topH;
+        for (int i = 0; i < g_topW; i++) sy_lut[i] = (g_topW - 1 - i) * 160 / g_topW;
+        inited = 1;
+    }
 
-    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-    C2D_TargetClear(gTop, C2D_Color32(0, 0, 0, 255));
-    C2D_SceneBegin(gTop);
-    C2D_DrawImageAt(gFbImg, 0, 0, 0.5f, NULL, 400.0f / 240.0f, 240.0f / 160.0f);
-    C3D_FrameEnd(0);
-    gfxFlushBuffers(); /* 刷新下屏控制台（调试打印可见） */
+    for (int fx = 0; fx < g_topW; fx++) {
+        const u32 *srow = src + sy_lut[fx] * 240;
+        u8 *drow = &fb[fx * 3];
+        for (int fy = 0; fy < g_topH; fy++) {
+            u32 px = srow[sx_lut[fy]];
+            u8 *dst = &drow[fy * g_topW * 3];
+            dst[0] = (px >> 16) & 0xFF; /* B */
+            dst[1] = (px >> 8) & 0xFF;  /* G */
+            dst[2] = px & 0xFF;         /* R */
+        }
+    }
+    gfxFlushBuffers();   /* 刷新下屏控制台 */
+    gfxSwapBuffers();    /* 上屏双缓冲交换 */
+    gspWaitForVBlank();  /* 帧同步（60Hz，防止撕裂） */
 }
 
 int main(int argc, char *argv[]) {
     gfxInitDefault();
-    C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
-    C2D_Init(C2D_DEFAULT_MAX_OBJECTS);
-    C2D_Prepare();
-
-    gTop = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
-    C3D_TexInit(&gFbTex, 256, 160, GPU_RGBA8);
-    C3D_TexSetFilter(&gFbTex, GPU_NEAREST, GPU_NEAREST);
-
-    memset(&gSubtex, 0, sizeof(gSubtex));
-    gSubtex.width = 240;
-    gSubtex.height = 160;
-    gSubtex.left = 0.0f;
-    gSubtex.top = 0.0f;
-    gSubtex.right = 240.0f / 256.0f;
-    gSubtex.bottom = 1.0f;
-
-    gFbImg.tex = &gFbTex;
-    gFbImg.subtex = &gSubtex;
+    gfxSet3D(false);                          /* 强制 2D 模式，上屏帧缓冲为 240×400 */
+    gfxSetDoubleBuffering(GFX_TOP, true);     /* 上屏双缓冲，防撕裂 */
+    gfxSetDoubleBuffering(GFX_BOTTOM, false); /* 下屏控制台单缓冲 */
+    gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &g_topW, &g_topH);
 
     consoleInit(GFX_BOTTOM, NULL);
     printf("Castlevania: AoS 3DS port\n");
+    printf("TOP fb: %dx%d\n", g_topW, g_topH);
     printf("Loading ROM (sdmc:/aos.gba)...\n");
 
     if (rom_load(argc > 0 ? argv[0] : NULL) != 0) {
@@ -64,8 +63,6 @@ int main(int argc, char *argv[]) {
             if (hidKeysDown() & KEY_START) break;
             gspWaitForVBlank();
         }
-        C2D_Fini();
-        C3D_Fini();
         gfxExit();
         return 1;
     }
@@ -77,8 +74,6 @@ int main(int argc, char *argv[]) {
 
     AgbMain(); /* 游戏主循环，不返回 */
 
-    C2D_Fini();
-    C3D_Fini();
     gfxExit();
     return 0;
 }

@@ -40,7 +40,9 @@ struct SpinningBladeStep
     s32 velY;
 };
 
+#ifndef AOS_PC
 extern const struct SpinningBladeStep sSpinningBladeSteps[4];
+#endif
 
 /* States of ConveyorSwitch (entity->state). */
 enum {

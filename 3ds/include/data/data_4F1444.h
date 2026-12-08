@@ -227,116 +227,252 @@ struct LegionWalkingCorpsePoint {
 
 /* Biased bases for lookups by global item id: sWeaponInfoByGlobalId + 32 * 28
  * is sWeaponInfo, sArmorInfoByGlobalId + 91 * 20 is sArmorInfo. */
+#ifndef AOS_PC
 extern u8 sWeaponInfoByGlobalId[];
+#endif
+#ifndef AOS_PC
 extern u8 sArmorInfoByGlobalId[];
+#endif
 extern const u16 sItemNameTextIds[]; /* name text ids */
 extern const u16 sItemDescriptionTextIds[]; /* description text ids */
+#ifndef AOS_PC
 extern u8 sText8Font[][10]; // TODO: array or struct?
+#endif
+#ifndef AOS_PC
 extern u8 sText12Font[][14]; // TODO: array or struct?
+#endif
 extern const struct GoldDrop sGoldDrops[];
 extern const u8 sTimedParticleFrames[];
+#ifndef AOS_PC
 extern struct ParticleAnimEntry sParticleAnimEntries[];
+#endif
+#ifndef AOS_PC
 extern u8 *const sPlayerFlashInfo[];
+#endif
+#ifndef AOS_PC
 extern struct ParticleTemplate *sParticleTemplateLists[];
+#endif
+#ifndef AOS_PC
 extern struct BgMapMetadata *const sPauseMenuBgMaps[];
+#endif
 /* Cursor frames for the four entries unk_4FC..4FF (ButtonConfigMenu_DrawCursor). */
 extern const u8 sButtonConfigCursorFrames[];
+#ifndef AOS_PC
 extern u8 *sMenuCursorPalette;
+#endif
 extern const u16 sButtonConfigButtons[];
 extern const u8 sButtonConfigDefaultChoices[4];
+#ifndef AOS_PC
 extern const u8 sButtonConfigChoiceSlots[4];
+#endif
+#ifndef AOS_PC
 extern const struct BestiaryAttributeIcon sBestiaryAttributeIcons[];
+#endif
+#ifndef AOS_PC
 extern u8 sGatePaletteAnim0[];
+#endif
+#ifndef AOS_PC
 extern u8 sGatePaletteAnim1[];
+#endif
 extern const s32 sBgParticleScrollScale[];
 extern const s32 sBgParticleCounts[];
 extern const u16 sParallaxSpriteVariantOffsets[];
+#ifndef AOS_PC
 extern const u8 sParallaxSpriteEntries[];
+#endif
+#ifndef AOS_PC
 extern struct BgPaletteCycle sBgPaletteCycles[];
+#endif
+#ifndef AOS_PC
 extern struct WarpRoomEntry sWarpRoomEntries[];
+#endif
+#ifndef AOS_PC
 extern struct BreakableBlockGraphics sBreakableBlockGraphics[];
+#endif
 extern const struct BreakableBlockVariant sBreakableBlockVariants[];
+#ifndef AOS_PC
 extern struct TriggerZoneTrigger *sTriggerZoneTriggerLists[];
+#endif
+#ifndef AOS_PC
 extern struct BreakablePropGraphics sBreakablePropGraphics[];
+#endif
 extern const struct BreakablePropVariant sBreakablePropVariants[];
 extern const u8 sBreakablePropDrops[][4];
 extern const struct BossRushReward sBossRushRewards[];
+#ifndef AOS_PC
 extern const struct RoomDecorationVariantDefinition sRoomDecorationVariants[];
+#endif
+#ifndef AOS_PC
 extern u8 sChaoticRealmVortexPaletteAnim[];
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sChaoticRealmVortexEffectAnimScriptVariant0[];
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sChaoticRealmVortexEffectAnimScript[];
+#endif
 extern const s16 sInputChallengePlatformLevelThresholds[];
+#ifndef AOS_PC
 extern u8 *sInputChallengePlatformLevelPatterns[];
+#endif
+#ifndef AOS_PC
 extern struct ObjectVariant sVerticalPlatformVariants[];
+#endif
+#ifndef AOS_PC
 extern struct ObjectVariant sHorizontalPlatformVariants[];
+#endif
 extern const u8 sLegionWalkingCorpseAnimScript0[];
 extern const u8 sLegionWalkingCorpseAnimScript1[];
 extern const u8 sLegionWalkingCorpseAnimScript2[];
+#ifndef AOS_PC
 extern const struct LegionWalkingCorpsePoint *const sLegionWalkingCorpsePoints[];
+#endif
 extern const u32 sLegionWalkingCorpsePointIndices[];
+#ifndef AOS_PC
 extern u8 sGardenAnimatedPropPaletteAnim[];
+#endif
 extern const u8 sProximityBurstAnimScript[];
+#ifndef AOS_PC
 extern struct BgMapMetadata *sShopBgMaps[];
+#endif
 extern const struct EventSceneJuliusKeepsPromiseDebrisDefinition sEventSceneJuliusKeepsPromiseDebrisDefinitions[];
+#ifndef AOS_PC
 extern const struct EventSceneJuliusKeepsPromisePaletteStep sEventSceneJuliusKeepsPromisePaletteSteps[];
+#endif
 extern const s8 sEventScenePrologueBattleUnusedDebris[];
 extern const s8 sEventScenePrologueBattleDebris[];
+#ifndef AOS_PC
 extern const u8 sEventSceneMeetGrahamAnimList[];
+#endif
+#ifndef AOS_PC
 extern struct ParticleFrames sEventSceneEndingParticleFrames;
+#endif
 extern const struct TimedFragment sEventSceneEndingTimedFragments[9];
+#ifndef AOS_PC
 extern struct PaletteTransition sEventSceneEndingPaletteTransitions[];
+#endif
+#ifndef AOS_PC
 extern struct ConversationTextTable sConversationTextTable;
+#endif
 extern const struct ShopStockEntry sShopStock[];
 extern struct ShopList *const sShopLists[];
+#ifndef AOS_PC
 extern struct WindowGfx sTextWindowGfx[];
+#endif
 // Not const: the original code reloads it after stores (agbcc CSEs const reads).
 extern u8 sTextWindowScrollOffsets[];
 extern const struct HitEffectEntry sHitEffects[];
+#ifndef AOS_PC
 extern struct AnimScript sManticoreWalkAnimScript;
+#endif
+#ifndef AOS_PC
 extern u8 sGiantGhostPaletteAnim[];
+#endif
+#ifndef AOS_PC
 extern const u8 *const sGolemPartPoses[];
+#endif
+#ifndef AOS_PC
 extern const s32 *const sGolemPartAngles[];
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sHeadhunterAnimScript0;
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sHeadhunterAnimScript1;
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sHeadhunterAnimScript2;
+#endif
 extern const u8 sPeepingEyeMoveSteps[];
+#ifndef AOS_PC
 extern u8 *sPeepingEyeAnimSets[];
+#endif
+#ifndef AOS_PC
 extern const u8 *const sGreatArmorPartPoses[];
+#endif
+#ifndef AOS_PC
 extern const s32 *const sGreatArmorPartAngles[];
+#endif
+#ifndef AOS_PC
 extern const s8 *const sDevilPartPoses[];
+#endif
+#ifndef AOS_PC
 extern const s32 *const sDevilPartAngles[];
+#endif
+#ifndef AOS_PC
 extern const u8 *const sCreakingSkullPartPoses[];
+#endif
+#ifndef AOS_PC
 extern const s32 *const sCreakingSkullPartAngles[];
+#endif
 extern const u8 sBiphronShotAnimScript[];
+#ifndef AOS_PC
 extern const u8 *const sStolasPartPoses[];
+#endif
+#ifndef AOS_PC
 extern const s32 *const sStolasPartAngles[];
+#endif
 extern const u8 sLegionAnimScript0[];
 extern const u8 sLegionAnimScript1[];
 extern const u8 sLegionAnimScript2[];
+#ifndef AOS_PC
 extern u8 sLegionPaletteAnim0[];
+#endif
+#ifndef AOS_PC
 extern u8 sLegionPaletteAnim1[];
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sLegionAnimScript3[];
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sLegionDestructibleFragmentAnimScript[];
+#endif
 extern const u8 sLegionFragmentBreakAnimScript[];
 extern const u8 sLegionCirclePartAnimScript[];
 extern const u8 sLegionCircleCoreAnimScript[];
 extern const u8 sKyomaDemonEmergeAnimScript[];
+#ifndef AOS_PC
 extern struct AnimScript sKyomaDemonHitAnimScript;
+#endif
+#ifndef AOS_PC
 extern u8 sChaos2PaletteSequence0[];
+#endif
+#ifndef AOS_PC
 extern u8 sChaos2PaletteSequence1[];
+#endif
+#ifndef AOS_PC
 extern u8 sChaos2PaletteSequence2[];
+#endif
+#ifndef AOS_PC
 extern u8 sChaos2PaletteSequence3[];
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sChaos2SparkAnimScript;
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sTsuchinokoHitAnimScript;
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sSkyFishFlyAnimScript;
+#endif
+#ifndef AOS_PC
 extern struct AnimScript sSkyFishHitAnimScript;
+#endif
+#ifndef AOS_PC
 extern const s16 *const sBigGolemPartPoses[];
+#endif
+#ifndef AOS_PC
 extern const s32 *const sBigGolemPartAngles[];
+#endif
 extern const u8 sDryadEffectAnimList[];
 extern const s16 sWaiterSkeletonWalkProfile[];
+#ifndef AOS_PC
 extern s32 sSkullArcherPatterns[];
+#endif
 extern const s16 sSkullArcherWalkProfile[];
+#ifndef AOS_PC
 extern struct WeaponFrame *sMinotaurAxeFrames[];
+#endif
 extern const s16 sMinotaurWalkProfile[];
 /* Axe Armor walk speeds per animation frame. */
 extern const s16 sAxeArmorWalkProfile[];
@@ -348,9 +484,15 @@ extern const struct BaloreFlightSteeringParameters sBaloreHandSteeringParams1[];
 extern const struct BaloreFlightSteeringParameters sBaloreHandSteeringParams2[];
 extern const struct BaloreFlightSteeringParameters sBaloreHandSwipeParams[];
 extern const struct BaloreFlightSteeringParameters sBaloreHandSteeringParams3[];
+#ifndef AOS_PC
 extern const u8 sBaloreEyeAnimOffsets[];
+#endif
+#ifndef AOS_PC
 extern const u8 sBalorePartAnimOffsets[];
+#endif
+#ifndef AOS_PC
 extern const u8 sBaloreIntroFlashPalettes[4];
+#endif
 extern const struct BaloreFlightSteeringParameters sBaloreHandBSteeringParams0[];
 extern const struct BaloreFlightSteeringParameters sBaloreHandBSteeringParams1[];
 extern const struct BaloreFlightSteeringParameters sBaloreHandBSteeringParams2[];
@@ -373,11 +515,19 @@ extern const s8 sSkeletonDeathPieceOffsets[][6];
 extern const struct NemesisAttackStep sNemesisScriptedAttackSteps[];
 extern const s32 sNemesisAttackSets[][9];
 /* 6 bytes per child index; byte 1 is a y offset (s8). */
+#ifndef AOS_PC
 extern s8 sKillerDollPartOffsets[][6];
+#endif
 /* 6 bytes per child index; byte 1 is a y offset (s8). */
+#ifndef AOS_PC
 extern s8 sLightningDollPartOffsets[][6];
+#endif
+#ifndef AOS_PC
 extern s16 sBeamSkeletonWalkProfile[];
+#endif
+#ifndef AOS_PC
 extern const s8 sBeamSkeletonDeathPieceOffsets[][6];
+#endif
 extern const s8 sNeedlesDeathParts[5][6];
 extern const s16 sBuerWalkProfile[];
 extern const s16 sBaelWalkProfile[];
@@ -385,13 +535,21 @@ extern const s16 sAlastorAttackSegments[][4];
 extern const s32 sAlastorAttackSets[][9];
 extern const s32 sMandragoraAttackBox[];
 extern const s32 sMandragoraTerminalPartAttackBox[];
+#ifndef AOS_PC
 extern const s8 sMandragoraDeathParts[5][6];
+#endif
 extern const s16 sBelmontMoveProfile[];
 extern const struct RoomEntityRecord sBelmontSceneObjects[];
 extern const u16 sBelmontMeleeSounds[];
+#ifndef AOS_PC
 extern struct FragmentSpec sFragmentSpecs[];
+#endif
 extern const struct RoomEntityRecord sGrahamSceneObjects[];
+#ifndef AOS_PC
 extern struct AnimScript sRecoveryPickupParticleAnimScript[];
+#endif
+#ifndef AOS_PC
 extern u8 sDebugTestEnemyAnimScripts[];
+#endif
 
 #endif /* DATA_4F1444_H */

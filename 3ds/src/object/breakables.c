@@ -27,7 +27,9 @@
 #include "constants/hit_flags.h"
 #include "constants/songs.h"
 
+#ifndef AOS_PC
 extern void (*sTriggerZoneTriggerFuncs[])(struct EwramData_EntityData *, struct TriggerZoneTrigger *);
+#endif
 extern s32 Pickup_TrySpawnOnHit(struct EwramData_EntityData *, s32, s32, s32);
 
 void BreakableBlockDust_Update(struct EwramData_EntityData *entity);

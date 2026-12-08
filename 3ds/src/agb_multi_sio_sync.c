@@ -41,6 +41,10 @@ const char sAgbLibMultiSioSyncVersion[] = "MultiSioSync010214";
  */
 void MultiSioSyncInitialize(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     WRITE_16(REG_IME, 0);
     WRITE_16(REG_IE, READ_16(REG_IE) & ~(IF_SERIAL | IF_TIMER3));
     WRITE_16(REG_IME, 1);
@@ -71,6 +75,10 @@ void MultiSioSyncInitialize(void)
  */
 s32 MultiSioSyncMain(struct LinkFrameSlot *recv)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     struct SioMultiCnt sioMultiCnt;
 
     sioMultiCnt = *SIO_MULTI_CNT;
@@ -135,6 +143,10 @@ s32 MultiSioSyncMain(struct LinkFrameSlot *recv)
  */
 void MultiSioSyncSendDataSet(struct LinkFrameState *src)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     s32 checksum;
     u32 i;
     u16 *unusedPtr;
@@ -160,6 +172,10 @@ void MultiSioSyncSendDataSet(struct LinkFrameState *src)
  */
 s32 MultiSioSyncRecvDataCheck(struct LinkFrameSlot *recv)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     s32 checksum;
     s32 i;
     u16 *packet;
@@ -207,6 +223,10 @@ s32 MultiSioSyncRecvDataCheck(struct LinkFrameSlot *recv)
  */
 void MultiSioSyncVSync(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     void *swap;
 
     if (sMultiSioSyncState.isParent)
@@ -252,6 +272,10 @@ void MultiSioSyncVSync(void)
  */
 void MultiSioSyncInterrupt(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     s32 i;
     struct MultiSioPacket *sendSwap;
     u16 *unusedPtr0;
@@ -329,6 +353,10 @@ void MultiSioSyncInterrupt(void)
  */
 void MultiSioSyncStart(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     if (sMultiSioSyncState.isParent)
     {
         sMultiSioSyncState.transfersEnabled = 1;
@@ -341,6 +369,10 @@ void MultiSioSyncStart(void)
  */
 void MultiSioSyncStop(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     WRITE_16(REG_IME, 0);
     WRITE_16(REG_IE, READ_16(REG_IE) & ~(IF_SERIAL | IF_TIMER3));
     WRITE_16(REG_IME, 1);
@@ -359,6 +391,10 @@ void MultiSioSyncStop(void)
  */
 void Link_UpdateFrame(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     if (sLinkFrameState.active != 0)
     {
         MultiSioSyncStart();
@@ -391,6 +427,10 @@ void Link_WaitForFrame(void)
  */
 void Link_VSync(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     MultiSioSyncVSync();
 }
 
@@ -400,6 +440,10 @@ void Link_VSync(void)
  */
 s32 Link_IsConnected(void)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     return Link_IsResultValid() != 0 && Link_ReceivedFromAll() != 0;
 }
 
@@ -408,6 +452,10 @@ s32 Link_IsConnected(void)
  */
 s32 Link_IsPeerActive(void)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     s32 otherId;
 
     otherId = MultiSioSyncGetId() == 0;
@@ -421,6 +469,10 @@ s32 Link_IsPeerActive(void)
  */
 void Link_Init(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     MultiSioSyncInitialize();
     WRITE_16(REG_SIO, READ_16(REG_SIO) | SIO_START_BIT_ACTIVE);
     DMA_FILL_32(3, 0, &sLinkFrameState, sizeof(sLinkFrameState));
@@ -432,6 +484,10 @@ void Link_Init(void)
  */
 void Link_Start(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     MultiSioSyncStart();
     sLinkFrameState.active = 1;
 }
@@ -441,6 +497,10 @@ void Link_Start(void)
  */
 void Link_Stop(void)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     MultiSioSyncStop();
     sLinkFrameState.active = 0;
 }
@@ -451,6 +511,10 @@ void Link_Stop(void)
  */
 s32 Link_QueueSendByte(u8 value, s32 index)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     s16 slot;
 
     slot = index;
@@ -472,6 +536,10 @@ s32 Link_QueueSendByte(u8 value, s32 index)
  */
 s32 Link_QueueSendBytes(u8 *data, s32 count)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     s32 i;
     s32 value;
     s32 busy;
@@ -494,6 +562,10 @@ s32 Link_QueueSendBytes(u8 *data, s32 count)
  */
 u8 Link_GetReceivedByte(s32 index)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     struct LinkFrameState *state;
 
     state = &sLinkFrameState;
@@ -509,6 +581,10 @@ u8 Link_GetReceivedByte(s32 index)
  */
 void Link_CopyReceivedBytes(u8 *dst, s32 count)
 {
+#ifdef AOS_3DS
+    return;
+#endif
+
     s32 i;
     u8 *out;
     u8 *in;
@@ -536,6 +612,10 @@ void Link_CopyReceivedBytes(u8 *dst, s32 count)
  */
 s16 MultiSioSyncGetId(void)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     return SIO_MULTI_CNT->id;
 }
 
@@ -545,6 +625,10 @@ s16 MultiSioSyncGetId(void)
  */
 s32 Link_IsResultValid(void)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     return (sLinkFrameState.sioResultFlags & (SIO_RESULT_INVALID_ID | SIO_RESULT_ERROR | 1)) == 1;
 }
 
@@ -565,6 +649,10 @@ struct MultiSioResultBits {
  */
 s32 Link_ReceivedFromAll(void)
 {
+#ifdef AOS_3DS
+    return 0;
+#endif
+
     u32 unused;
     struct MultiSioResultBits *bits;
 

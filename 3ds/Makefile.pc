@@ -1,0 +1,22 @@
+# PC host build（macOS，用于本地调试，无需 3DS）
+CC := clang
+CFLAGS := -g -O0 -DAOS_3DS -DAOS_PC -include aos_compat.h -include port/port_assets_pc.h -Iinclude -Iport -w -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-pointer-to-int-cast
+include port/pc_aliases.mk
+
+# 排除 agb_print.c（含 BIOS SWI 汇编）；入口用 main_pc.c（不含 main_3ds.c/rom_loader.c）
+CSRC := $(shell find src port -name "*.c" ! -path "src/agb_print.c") main_pc.c
+OBJS := $(patsubst %.c,build_pc/%.o,$(CSRC))
+
+all: cv_aos_pc
+
+cv_aos_pc: $(OBJS)
+	$(CC) -Wl,-no_pie -Wl,-rename_section,__TEXT,__const,__DATA,__const -o $@ $(OBJS) $(PC_ALIASES) -lm
+
+build_pc/%.o: %.c port/port_assets_pc.h aos_compat.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+	rm -rf build_pc cv_aos_pc
+
+.PHONY: all clean

@@ -1,31 +1,55 @@
 #include "types.h"
 #include "aos_memory.h"
+#include <stdint.h>
+
+#ifdef AOS_PC
+#include <stdio.h>
+
+#define ROM_LO 0x08000000ULL
+#define ROM_HI 0x08800000ULL /* AoS ROM 实际 8MB，上界用 8MB 而非 16MB，避免误伤 8~16MB 的非指针数据 */
 
 /*
- * 启动时把「已编译段」(.rodata + .data) 里的原始 GBA ROM 指针
- * (0x08000000..0x08800000) 统一重映射为 gRom 缓冲内的原生指针。
- *
- * 这是 Project Picori Port_ResolveRomData 的运行时等价版：一次性修好所有
- * 编译进 C 数据表里的嵌入指针，避免逐处改源码。
- *
- * 注意：不触碰 .text（代码）和 gRom 本身（内含 ROM 代码，盲目改写会损坏）。
- * 地址硬编码（homebrew .3dsx 固定加载基址 0x00100000，见 readelf -S）。
+ * 运行时指针重映射：把 .data/.rodata 里的原始 GBA ROM 数据指针 (0x08xxxxxx, bit0=0)
+ * 改写成 gRom + 偏移。
+ * .data/.const 段紧挨在 gRom(__common) 前面（约 194KB），从 gRom 往前扫 512KB 覆盖它们。
  */
-/* .data 段（可写）起点 0x00214000，终点 __bss_start__ = 0x0022cc08（readelf -S 实测） */
-#define AOS_DATA_START 0x00214000u
-#define AOS_BSS_START  0x0022cc08u
-
 void remap_rom_pointers(void) {
-    u32 romBase = (u32)gRom;
-    u32 *p = (u32 *)AOS_DATA_START;
-    u32 *end = (u32 *)AOS_BSS_START;
-
-    for (; p < end; p++) {
-        u32 v = *p;
-        /* 只重映射数据指针(4字节对齐)。奇数地址(bit0=1)是 THUMB 函数指针，
-         * 应指向原生函数，绝不能改成 gRom 偏移，否则调用会跳进 ROM 数据。 */
-        if ((v & 1) == 0 && v >= 0x08000000u && v < 0x08000000u + AOS_ROM_SIZE) {
-            *p = romBase + (v - 0x08000000u);
+    u32 n = 0;
+    /* 1. 重映射 .data/.rodata 里的数据指针 */
+    for (uintptr_t p = (uintptr_t)gRom - 0x80000; p < (uintptr_t)gRom; p += 4) {
+        u32 v = *(u32 *)p;
+        if (v >= ROM_LO && v < ROM_HI && !(v & 1)) {
+            *(u32 *)p = (u32)((uintptr_t)gRom + (v - ROM_LO));
+            n++;
+        }
+    }
+    /* 2. 重映射 gRom 数据里的指针（ROM 内部 0x08xxxxxx 指针 → gRom + 偏移） */
+    u32 m = 0;
+    for (uintptr_t p = (uintptr_t)gRom; p < (uintptr_t)gRom + AOS_ROM_SIZE; p += 4) {
+        u32 v = *(u32 *)p;
+        if (v >= ROM_LO && v < ROM_HI && !(v & 1)) {
+            *(u32 *)p = (u32)((uintptr_t)gRom + (v - ROM_LO));
+            m++;
+        }
+    }
+    printf("重映射数据指针 %u 个（段）+ %u 个（ROM）\n", n, m);
+}
+#else
+/*
+ * 3DS 运行时：只重映射 gRom 的 .rodata 区域（数据表，含 0x08xxxxxx 指针）。
+ * .data 区域（0x4F0B14 起）是图形压缩数据，含大量假阳性，绝不能重映射。
+ * .rodata 范围来自参考反编译的段布局（0x080e0334 - 0x084f0b14）。
+ */
+void remap_rom_pointers(void) {
+    u32 m = 0;
+    u32 lo = 0x0E0334; /* .rodata 起始 */
+    u32 hi = 0x4F0B14; /* .rodata 结束（.data 起点） */
+    for (u32 p = lo; p < hi; p += 4) {
+        u32 v = *(u32 *)(gRom + p);
+        if (v >= 0x08000000 && v < 0x08800000 && !(v & 1)) {
+            *(u32 *)(gRom + p) = (u32)(gRom + (v - 0x08000000));
+            m++;
         }
     }
 }
+#endif

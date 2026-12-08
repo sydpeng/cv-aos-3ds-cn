@@ -34,8 +34,12 @@
 #include "constants/songs.h"
 #include "structs/entity_render_flags.h"
 
+#ifndef AOS_PC
 extern void (*const sEventSceneCreateFuncs[])(struct EwramData_EntityData *entity);
+#endif
+#ifndef AOS_PC
 extern u32 (*const sEventSceneUpdateFuncs[])(struct EwramData_EntityData *entity);
+#endif
 
 void ObjectTable_UpdateAnimation(struct EwramData_EntityData *entity);
 
