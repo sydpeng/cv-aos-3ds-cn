@@ -372,11 +372,53 @@ static inline int win_in_range(int v, int a, int b) {
     return v >= a || v < b;
 }
 
-/* 计算每像素的窗口启用掩码（bit0-3=BG0-3, bit4=OBJ） */
+/* OBJ 窗口：精灵非透明像素 → 窗口掩码（只处理普通精灵，仿射窗口罕见） */
+static void render_obj_window_mask(u8 objWin) {
+    u16 dispcnt = io16(0x000);
+    int obj_1d = (dispcnt & DCNT_OBJ_1D) != 0;
+    static const u8 widths[3][4] = { {8,16,32,64},{16,32,32,64},{8,8,16,32} };
+    static const u8 heights[3][4] = { {8,16,32,64},{8,8,16,32},{16,32,32,64} };
+    for (int i = 127; i >= 0; i--) {
+        const u16 *oam = (const u16 *)gOam + i * 4;
+        u16 a0 = oam[0], a1 = oam[1], a2 = oam[2];
+        int y = a0 & 0xFF;
+        int x = a1 & 0x1FF;
+        if ((a0 >> 8) & 1) continue;         /* 仿射跳过 */
+        u32 blend = (a0 >> 10) & 3;
+        if (blend == 3) continue;
+        u32 shape = (a0 >> 14) & 3;
+        if (shape >= 3) continue;
+        u32 is256 = (a0 >> 13) & 1;
+        u32 hflip = (a1 >> 12) & 1;
+        u32 vflip = (a1 >> 13) & 1;
+        u32 sizeBits = (a1 >> 14) & 3;
+        u32 tile = a2 & 0x3FF;
+        int w = widths[shape][sizeBits];
+        int h = heights[shape][sizeBits];
+        if (x >= 256) x -= 512;
+        if (y >= 256) y -= 256;
+        for (int oy = 0; oy < h; oy++) {
+            int sy = y + oy;
+            if (sy < 0 || sy >= SCREEN_H) continue;
+            for (int ox = 0; ox < w; ox++) {
+                int sx = x + ox;
+                if (sx < 0 || sx >= SCREEN_W) continue;
+                int tx = hflip ? (w - 1 - ox) : ox;
+                int ty = vflip ? (h - 1 - oy) : oy;
+                if (obj_tile_px(tile, tx, ty, w, is256, obj_1d) == 0) continue;
+                s_win_enable[sy * SCREEN_W + sx] = objWin;
+            }
+        }
+    }
+}
+
+/* 计算每像素的窗口启用掩码（bit0-3=BG0-3, bit4=OBJ）
+ * 优先级：窗0 > 窗1 > OBJ窗口 > 窗外 */
 static void compute_window_mask(u16 dispcnt) {
     int en0 = (dispcnt >> 13) & 1;
     int en1 = (dispcnt >> 14) & 1;
-    if (!en0 && !en1) {
+    int enObj = (dispcnt >> 15) & 1;
+    if (!en0 && !en1 && !enObj) {
         for (int i = 0; i < SCREEN_W * SCREEN_H; i++) s_win_enable[i] = 0x1F;
         return;
     }
@@ -385,6 +427,13 @@ static void compute_window_mask(u16 dispcnt) {
     u8 in0 = winin & 0x1F;
     u8 in1 = (winin >> 8) & 0x1F;
     u8 out = winout & 0x1F;
+    u8 objWin = (winout >> 8) & 0x1F;
+
+    /* 1. 默认窗外 */
+    for (int i = 0; i < SCREEN_W * SCREEN_H; i++) s_win_enable[i] = out;
+
+    /* 2. OBJ 窗口（最低优先级） */
+    if (enObj) render_obj_window_mask(objWin);
 
     u16 h0 = io16(0x040), v0 = io16(0x044);
     u16 h1 = io16(0x042), v1 = io16(0x046);
@@ -393,14 +442,13 @@ static void compute_window_mask(u16 dispcnt) {
     int x11 = h1 & 0xFF, x21 = (h1 >> 8) & 0xFF;
     int y11 = v1 & 0xFF, y21 = (v1 >> 8) & 0xFF;
 
+    /* 3. 窗1，4. 窗0（逐级覆盖） */
     for (int y = 0; y < SCREEN_H; y++) {
         for (int x = 0; x < SCREEN_W; x++) {
-            u8 enable = out;
+            if (en1 && win_in_range(x, x11, x21) && win_in_range(y, y11, y21))
+                s_win_enable[y * SCREEN_W + x] = in1;
             if (en0 && win_in_range(x, x10, x20) && win_in_range(y, y10, y20))
-                enable = in0;
-            else if (en1 && win_in_range(x, x11, x21) && win_in_range(y, y11, y21))
-                enable = in1;
-            s_win_enable[y * SCREEN_W + x] = enable;
+                s_win_enable[y * SCREEN_W + x] = in0;
         }
     }
 }
