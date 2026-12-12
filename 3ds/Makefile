@@ -27,9 +27,9 @@ LDFLAGS := -specs=3dsx.specs $(ARCH) -Wl,-Map,$(TARGET).map \
 
 LIBS := -lcitro2d -lcitro3d -lctru -lm
 
-# 所有源文件：src/**/*.c + port/*.c + 顶层 main_3ds.c rom_loader.c debug_tools.c
+# 所有源文件：src/**/*.c（反编译）+ port/*.c（平台层）+ frontend/*.c（3DS 前端）
 # 排除 agb_print.c（GBA 调试打印，含 BIOS SWI 汇编，已由 port_bios.c stub AGBAssert）
-CSRC := $(shell find src port -name "*.c" ! -path "src/agb_print.c") main_3ds.c rom_loader.c debug_tools.c
+CSRC := $(shell find src port frontend -name "*.c" ! -path "src/agb_print.c")
 OBJS := $(patsubst %.c,$(BUILD)/%.o,$(CSRC))
 
 .PHONY: all clean

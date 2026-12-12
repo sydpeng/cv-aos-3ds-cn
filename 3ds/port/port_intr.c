@@ -1,6 +1,6 @@
 #include "arm_callbacks.h"
 #include "aos_memory.h"
-#include "../debug_tools.h"
+#include "../frontend/debug_tools.h"
 #include <stdio.h>
 
 extern void ppu_render(void);
