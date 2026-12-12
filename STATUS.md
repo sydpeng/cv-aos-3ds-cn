@@ -87,3 +87,15 @@ Azahar 2127.1 已验证美版 ROM 从新游戏到 Castle Corridor 首场战斗�
 - **美版 ROM**：SHA-1 `abd71fe01ebb201bcc133074db1dd8c5253776c7`
 - **中文 ROM**：基于日版，M2 需以美版为基线重新汉化
 - **硬件层**：PPU/m4a/DMA/BIOS 均 GBA 通用，可复用 Project Picori（GPL-3.0）
+
+## 决策日志（为什么这么做，带日期）
+
+> 原则：每个「为什么」记一条，避免以后重复踩同一个坑。新决策追加在末尾。
+
+- **2026-12-08** 上屏显示用 **raw-gfx 直接写帧缓冲**（`gfxGetFramebuffer` + 90° 旋转 LUT），不用 citro2d：citro2d 在 Azahar 模拟器上 clear 正常但任何 shader draw（含纯色矩形）都不渲染，是模拟器着色器 bug；raw-gfx 稳定且真机/模拟器通用。
+- **2026-12-08** 指针重映射分两段：**构建期** `patch_rom_pointers.py`（ELF 的 .data/.rodata，12 函数指针 + 152 数据指针）+ **运行时** `remap_rom_pointers()`（只扫 gRom 的 .rodata 区域 0x0E0334-0x4F0B14，20001 数据表指针）。原因是盲扫整个 gRom 会把图形压缩数据里的假阳性也重映射，导致花屏。
+- **2026-12-08** 中文 ROM 底版基于**日版（A2CJ）**，但反编译基线是**美版**，所以 M2 汉化需以美版为基线重新注入中文文本。
+- **2026-12-10** 开发知识用 **skill 文档**沉淀（`GBA_SKILL.md` / `DEVELOPMENT_SKILL.md`），不靠聊天记录记忆。
+- **2026-12-12** 文档采用**单一事实来源**原则（学 tinaut1986/zelda-tmc-3ds 的 CLAUDE.md）：进度→根 STATUS.md、工作流→WORKFLOW.md、复盘→docs/DEBUGGING_REVIEW.md、bug→GitHub issue。
+- **2026-12-12** 代码注释用**中文为主、关键术语保留英文**的方式（如「仿射 BG 的 P 矩阵（屏幕→纹理）」），与仓库文档风格一致。
+- **2026-12-12** 参考项目优先顺序：tinaut1986/zelda-tmc-3ds（UI/渲染/调试工具/工作流范本）→ EasyRPG/DoomRPG 3DS → citro2d 官方示例。

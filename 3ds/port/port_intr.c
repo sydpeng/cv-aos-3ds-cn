@@ -1,5 +1,6 @@
 #include "arm_callbacks.h"
 #include "aos_memory.h"
+#include "../debug_tools.h"
 #include <stdio.h>
 
 extern void ppu_render(void);
@@ -75,6 +76,7 @@ void __Obj_InstallCallbacks_from_thumb(void) {
  */
 void VBlankIntrWait(void) {
     update_input();
+    debug_dump_check();  /* L+R+A 一键取证 */
     ppu_render();
     display_frame();
 
