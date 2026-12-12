@@ -76,8 +76,9 @@ Azahar 2127.1 已验证美版 ROM 从新游戏到 Castle Corridor 首场战斗�
 | 项 | 路径 |
 |---|---|
 | 移植工程 | `3ds/`（`make` 产出 `.3dsx`） |
-| 游戏源码 | `3ds/src/`（266 C 文件） |
-| port 层 | `3ds/port/`（9 文件，含 port_ppu.c / port_rom.c） |
+| 游戏源码（反编译） | `3ds/src/`（266 C 文件）+ `3ds/include/` |
+| 平台层 | `3ds/port/`（9 文件，含 port_ppu.c / port_rom.c） |
+| 3DS 前端 | `3ds/frontend/`（main_3ds.c / rom_loader.c / debug_tools.c） |
 | 资产映射脚本 | `3ds/gen_asset_offsets.py` |
 | 调试复盘 | `docs/DEBUGGING_REVIEW.md` |
 | 文档 | `docs/` |
