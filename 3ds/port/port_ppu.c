@@ -56,6 +56,26 @@ static u16 mix555(u16 a, u16 b, int wa, int wb) {
     return result;
 }
 
+/* HBlank DMA 逐扫描行滚动：标题/菜单用 DMA_START_HBLANK 写 BG 滚动寄存器，
+ * 每扫描行的滚动值 = source[y % count]（波浪滚动）。 */
+static const u16 *s_hblank_src;
+static u16 *s_hblank_dst;
+static u32 s_hblank_count;
+
+void aos_hblank_dma_set(const void *src, void *dst, u32 count) {
+    s_hblank_src = (const u16 *)src;
+    s_hblank_dst = (u16 *)dst;
+    s_hblank_count = count ? count : 0x10000;
+}
+
+/* 读某扫描行的滚动值：若该寄存器被 HBlank DMA 控制，取 source[y % count]，否则读寄存器 */
+static s16 hblank_scroll(u32 reg_off, int y) {
+    u16 *reg = (u16 *)(gRegBase + reg_off);
+    if (s_hblank_src && s_hblank_dst == reg)
+        return (s16)s_hblank_src[y % s_hblank_count];
+    return (s16)io16(reg_off);
+}
+
 /* BGxX/Y 只有低 28 位有效：符号位为 bit27，低 8 位为小数。 */
 static s32 affine_reference(u32 off) {
     u32 value = ((u32)io16(off + 2) << 16) | io16(off);
@@ -82,8 +102,6 @@ static void render_text_bg(int bg) {
     u32 size = (bgcnt >> 14) & 3;
     u32 width = (size & 1) ? 512 : 256;
     u32 height = (size & 2) ? 512 : 256;
-    s32 hofs = (s16)io16(0x010 + bg * 4);
-    s32 vofs = (s16)io16(0x012 + bg * 4);
 
     const u8 *map = gVram + screenBase * 0x800;
     const u8 *tiles = gVram + charBase * 0x4000;
@@ -92,6 +110,9 @@ static void render_text_bg(int bg) {
     u32 hBlocks = tileW >> 5;       /* 水平 screen block 数（1 或 2） */
 
     for (int y = 0; y < SCREEN_H; y++) {
+        /* 每扫描行读滚动值：HBlank DMA 控制时取 source[y%count]（波浪滚动） */
+        s32 hofs = hblank_scroll(0x010 + bg * 4, y);
+        s32 vofs = hblank_scroll(0x012 + bg * 4, y);
         u32 mapY = (u32)(y + vofs) & (height - 1);
         u32 tileY = mapY >> 3;
         u32 py = mapY & 7;

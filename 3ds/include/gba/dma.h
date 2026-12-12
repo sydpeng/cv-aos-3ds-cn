@@ -26,13 +26,17 @@
 #define REG_DMA2_CNT_H (REG_DMA2 + 10)
 
 #ifdef AOS_3DS
+/* HBlank DMA 逐扫描行滚动：记录源/目标/计数（由 port_ppu.c 实现，供每扫描行取 source[y%count]） */
+extern void aos_hblank_dma_set(const void *src, void *dst, u32 count);
+
 /* 原生构建：DMA 立即执行拷贝/填充（同步完成），不再写寄存器。
- * 立即/HBlank/VBlank 模式都执行一次传输（HBlank 的逐扫描行滚动后续细化）。 */
+ * 立即/HBlank/VBlank 模式都执行一次传输（非滚动的 HBlank 效果保持末值近似）。 */
 static inline void aos_dma_transfer(uintptr_t src, uintptr_t dst, u32 cnt) {
     u32 count = cnt & 0xFFFF;
     if (count == 0) count = 0x10000; /* GBA：DMA 计数值 0 表示 0x10000（65536）个字 */
     int mode = (cnt >> 28) & 3;
     if (mode >= 3) return; /* 特殊模式（FIFO）暂跳过 */
+    if (mode == 1) aos_hblank_dma_set((const void *)src, (void *)dst, count);
     int is32 = (cnt >> 26) & 1;
     int srcFixed = (cnt >> 24) & 1;
     int dstFixed = (cnt >> 22) & 1;
