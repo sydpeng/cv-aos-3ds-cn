@@ -6,9 +6,24 @@
 2. **找到参考后交叉自检**：结合本地证据（日志、返回值、反汇编 addr2line/objdump）交叉验证，再动手改。
 3. **不赌、不来回试同一个问题**：定位必须确定，一次改对。
 4. **参考代码优先顺序**：
+   - tinaut1986/zelda-tmc-3ds（缩小帽 3DS 移植，UI/渲染/调试工具/工作流的范本）
    - EasyRPG Player `src/platform/3ds/ui.cpp`（citro2d 纹理上传）
    - DoomRPG-RE-3DS `src/SDL_Video.c`（软件帧缓冲渲染 + 双缓冲 + 挂起恢复）
    - devkitPro/citro2d 官方 examples
+
+## 单一事实来源（每个事实只放一个地方，不复制）
+
+| 事实 | 唯一位置 |
+|---|---|
+| 进度 / 下一步 / 待办 / 优先级 | 根 `STATUS.md` |
+| 决策及原因（为什么这么做） | 根 `STATUS.md`（决策日志，带日期） |
+| bug（什么、哪个提交、查什么） | GitHub issue，**绝不复制到文档** |
+| 工作流铁律 / 踩坑记录 | 本文件 `WORKFLOW.md` |
+| 踩坑复盘 / 根因分析 | `docs/DEBUGGING_REVIEW.md`（权威）；`3ds/DEBUGGING_REVIEW.md` 是历史快照 |
+| GBA 硬件知识 | `GBA_SKILL.md` |
+| 移植 / 3DS 知识 | `DEVELOPMENT_SKILL.md` |
+
+> 原则来自 tinaut1986/zelda-tmc-3ds 的 CLAUDE.md：「新会话从 STATUS.md + WORKFLOW.md 开始，只留在聊天里的事实 = 丢失」。
 
 ## 已解决的坑
 
