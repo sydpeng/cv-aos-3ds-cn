@@ -7,12 +7,34 @@ extern void AgbMain(void);
 int rom_load(const char *arg0);
 extern u32 *ppu_get_framebuffer(void);
 extern void remap_rom_pointers(void);
+/* 不能包含 aos_memory.h（其 types.h 与 <3ds.h> 的 u32/s32 冲突），显式声明 SRAM */
+extern unsigned char gSram[32 * 1024];
 
-/* 每帧：把 240×160 帧缓冲直接写进 gfx 上屏帧缓冲（旋转 90° + 拉伸 + 转 BGR8）。
- * 不经过 citro2d 着色器（绕开模拟器对 citro2d 着色器的模拟 bug）。 */
 static u16 g_topW = 240, g_topH = 400;
+static bool g_suspended = false;          /* HOME 挂起标志 */
+static aptHookCookie g_apt_cookie;
+
+/* HOME 挂起/恢复钩子：只置标志，绝不调任何 gfx 函数（钩子上下文 GPU 状态无效） */
+static void apt_hook(APT_HookType hook, void *param) {
+    switch (hook) {
+        case APTHOOK_ONSUSPEND: g_suspended = true;  break;
+        case APTHOOK_ONRESTORE: g_suspended = false; break;
+        default: break;
+    }
+}
+
+/* SRAM 存档：启动时加载、每次挂起前保存到 SD 卡（sdmc:/aos.sav） */
+static void sram_load(void) {
+    FILE *f = fopen("sdmc:/aos.sav", "rb");
+    if (f) { fread(gSram, 1, 32 * 1024, f); fclose(f); }
+}
+static void sram_save(void) {
+    FILE *f = fopen("sdmc:/aos.sav", "wb");
+    if (f) { fwrite(gSram, 1, 32 * 1024, f); fclose(f); }
+}
 
 void display_frame(void) {
+    if (g_suspended) return;  /* 挂起期间跳过所有 gfx 操作（GPU 不可用） */
     u32 *src = ppu_get_framebuffer();                          /* 240x160 RGBA8888 (0xAABBGGRR) */
     u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL); /* BGR8 */
     if (!fb) return;
@@ -45,6 +67,8 @@ void display_frame(void) {
 
 int main(int argc, char *argv[]) {
     gfxInitDefault();
+    osSetSpeedupEnable(true);                  /* New3DS 804MHz 加速（Old3DS 无副作用） */
+    aptHook(&g_apt_cookie, apt_hook, NULL);    /* HOME 挂起/恢复 */
     gfxSet3D(false);                          /* 强制 2D 模式，上屏帧缓冲为 240×400 */
     gfxSetDoubleBuffering(GFX_TOP, true);     /* 上屏双缓冲，防撕裂 */
     gfxSetDoubleBuffering(GFX_BOTTOM, false); /* 下屏控制台单缓冲 */
@@ -69,11 +93,13 @@ int main(int argc, char *argv[]) {
 
     printf("ROM loaded. Remapping pointers...\n");
     remap_rom_pointers();
+    sram_load();  /* 加载存档（sdmc:/aos.sav） */
     printf("Entering AgbMain...\n");
     gfxFlushBuffers(); /* 立即把下屏控制台文字刷到 LCD */
 
     AgbMain(); /* 游戏主循环，不返回 */
 
+    sram_save(); /* 退出前保存存档 */
     gfxExit();
     return 0;
 }
