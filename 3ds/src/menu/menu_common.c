@@ -986,7 +986,7 @@ void HudMap_DrawTileBlock16(s32 base)
     s32 y = 0;
     s32 row = 0;
     s32 x = 0;
-    s32 vram = 0x600E000;
+    s32 vram = BG_MAP_VRAM;
 nextRow:
     {
         u16 *map = (u16 *)(x + (y * 64 + vram));

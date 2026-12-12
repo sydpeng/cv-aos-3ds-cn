@@ -119,7 +119,7 @@ s32 Sprite_DrawPartsAffineArm(struct EwramData_EntityData *entity)
     else
         frame = animation->frames;
     count = frame->partCount;
-    part = frame->parts;
+    part = SpriteFrame_GetParts(frame);
     origin[0] = frame->originX << 16;
     origin[1] = frame->originY << 16;
     affine = entity->affineIndex;

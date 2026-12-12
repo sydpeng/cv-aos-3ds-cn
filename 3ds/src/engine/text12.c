@@ -9,7 +9,7 @@
 
 extern s32 gTextGlyphRows[];
 #ifndef AOS_PC
-extern u32 sTextEntries[];
+extern u8 *sTextEntries[];
 #endif
 
 /**
@@ -1229,11 +1229,20 @@ s32 MenuText_GetRangeLength(s32 index)
     return sText8GlyphMetrics[index].width - sText8GlyphMetrics[index].sourceBitSkip;
 }
 
+u8 *Text_GetEntry(s32 index)
+{
+#ifdef AOS_3DS
+    return aos_rom_payload(aos_rom_data_pointer(sTextEntries[index]));
+#else
+    return sTextEntries[index];
+#endif
+}
+
 /**
  * @brief Return the indexed language-table entry with offsets 0, 0x3C4 or 0x788
  * according to language.
  */
-u32 Text_GetLocalizedEntry(s32 index)
+u8 *Text_GetLocalizedEntry(s32 index)
 {
     s32 offset = 0;
     switch (gEwramData->gameState.language)
@@ -1242,5 +1251,5 @@ u32 Text_GetLocalizedEntry(s32 index)
     case 2: offset = 0x3C4; break;
     case 3: offset = 0x788; break;
     }
-    return sTextEntries[index + offset];
+    return Text_GetEntry(index + offset);
 }

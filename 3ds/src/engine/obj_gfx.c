@@ -294,7 +294,7 @@ s32 Sprite_DrawParts(struct EwramData_EntityData *entity)
     else
         frame = animation->frames;
     count = frame->partCount;
-    part = frame->parts;
+    part = SpriteFrame_GetParts(frame);
     origin[0] = frame->originX << 16;
     origin[1] = frame->originY << 16;
     baseAttributes = entity->mosaic << 12;
@@ -405,7 +405,7 @@ s32 Sprite_DrawPartsAffine(struct EwramData_EntityData *entity)
     else
         frame = animation->frames;
     count = frame->partCount;
-    part = frame->parts;
+    part = SpriteFrame_GetParts(frame);
     origin[0] = frame->originX << 16;
     origin[1] = frame->originY << 16;
     affine = entity->affineIndex;
@@ -1024,7 +1024,7 @@ s32 Sprite_BuildSingle(struct EwramData_EntityData *entity)
         frame = &animation->frames[entity->animFrame];
     else
         frame = animation->frames;
-    part = frame->parts;
+    part = SpriteFrame_GetParts(frame);
     origin[0] = frame->originX << 16;
     origin[1] = frame->originY << 16;
     baseAttributes = (entity->mosaic << 12) | (entity->objMode << 10);

@@ -1,6 +1,7 @@
 #include "types.h"
 #include "aos_memory.h"
 #include <stdint.h>
+#include <string.h>
 
 #ifdef AOS_PC
 #include <stdio.h>
@@ -40,16 +41,28 @@ void remap_rom_pointers(void) {
  * .data 区域（0x4F0B14 起）是图形压缩数据，含大量假阳性，绝不能重映射。
  * .rodata 范围来自参考反编译的段布局（0x080e0334 - 0x084f0b14）。
  */
-void remap_rom_pointers(void) {
-    u32 m = 0;
-    u32 lo = 0x0E0334; /* .rodata 起始 */
-    u32 hi = 0x4F0B14; /* .rodata 结束（.data 起点） */
-    for (u32 p = lo; p < hi; p += 4) {
+enum { RODATA_START = 0x0E0334, RODATA_END = 0x4F0B14 };
+static _Alignas(4) u8 rawRodata[RODATA_END - RODATA_START];
+
+/* Packed tile and sprite records may have the same bit pattern as a ROM pointer. */
+void *aos_rom_payload(const void *pointer) {
+    uintptr_t offset = (uintptr_t)pointer - (uintptr_t)(gRom + RODATA_START);
+    if (offset < sizeof(rawRodata)) return rawRodata + offset;
+    return (void *)pointer;
+}
+
+static void remap_data_range(u32 start, u32 end) {
+    for (u32 p = start; p < end; p += 4) {
         u32 v = *(u32 *)(gRom + p);
-        if (v >= 0x08000000 && v < 0x08800000 && !(v & 1)) {
-            *(u32 *)(gRom + p) = (u32)(gRom + (v - 0x08000000));
-            m++;
-        }
+        if (v >= 0x08000000 && v < 0x08800000 && !(v & 1))
+            *(u32 *)(gRom + p) = (u32)(uintptr_t)aos_rom_data_pointer((void *)(uintptr_t)v);
     }
+}
+
+void remap_rom_pointers(void) {
+    memcpy(rawRodata, gRom + RODATA_START, sizeof(rawRodata));
+    remap_data_range(RODATA_START, RODATA_END);
+    /* Adjacent pointer tables: weapon graphics (47), sheets (47), attack poses (5). */
+    remap_data_range(0x4F10C0, 0x4F124C);
 }
 #endif

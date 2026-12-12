@@ -1460,6 +1460,16 @@ struct SpriteFrame {
 };
 
 /* Animation data of a sprite: frames and the animation scripts. */
+#if defined(AOS_3DS) && !defined(AOS_PC)
+void *aos_rom_payload(const void *pointer);
+#else
+#define aos_rom_payload(pointer) (pointer)
+#endif
+
+static inline struct SpritePart *SpriteFrame_GetParts(struct SpriteFrame *frame) {
+    return aos_rom_payload(frame->parts);
+}
+
 struct SpriteSheet {
     u16 frameCount;
     u16 scriptCount;

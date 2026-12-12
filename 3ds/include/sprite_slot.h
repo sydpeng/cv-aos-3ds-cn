@@ -11,6 +11,18 @@ static inline struct SpriteSheet *SpriteSlot_GetSheet(const u8 *slot)
     return sheet;
 }
 
+static inline s32 SpriteSlot_GetMaxBoxCount(const u8 *slot)
+{
+    const struct SpriteSheet *sheet = SpriteSlot_GetSheet(slot);
+    s32 maximum = 0;
+    for (s32 i = 0; sheet && i < sheet->frameCount; ++i)
+    {
+        if (sheet->frames[i].boxCount > maximum)
+            maximum = sheet->frames[i].boxCount;
+    }
+    return maximum;
+}
+
 /* Graphics source of the object graphics entry used by that sprite slot. */
 static inline u8 *SpriteSlot_GetGfxSource(const u8 *slot)
 {

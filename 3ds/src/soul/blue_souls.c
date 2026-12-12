@@ -335,7 +335,8 @@ void BlueSoul_StopAll(void)
     }
     Sound_StopTracked(0x9C);
     gEwramData->playerStatus.soulStateFlags &= ~SOUL_STATE_BLUE_SOUL_MASK;
-    gEwramData->playerState.player->ext.player.actionFlags &= ~PLAYER_ACTION_BLUE_SOUL;
+    if (gEwramData->playerState.player != NULL)
+        gEwramData->playerState.player->ext.player.actionFlags &= ~PLAYER_ACTION_BLUE_SOUL;
     if (gEwramData->playerState.blueSoulGfx != -1)
     {
         ObjGfx_Unload(gEwramData->playerState.blueSoulGfx);

@@ -79,7 +79,7 @@ static inline void Entity_AddY(struct EwramData_EntityData *entity, s16 dy)
     entity->posY.part16.integer += dy;
 }
 
-#ifndef AOS_PC
+#ifndef AOS_3DS
 extern void (*sPlayerInitFuncs[])(struct EwramData_EntityData *);
 #endif
 extern const EntityFunc sPlayerUpdateFuncs[];
@@ -215,6 +215,10 @@ void Julius_InitEntity(struct EwramData_EntityData *entity)
     Whip_DeactivateChain(gEwramData->playerState.whipChain);
 }
 
+#ifdef AOS_3DS
+static const EntityFunc nativePlayerInit[] = { Soma_InitEntity, Julius_InitEntity };
+#endif
+
 /**
  * @brief 1487C | Create the player entity for the current character
  *
@@ -241,7 +245,11 @@ void Player_Create(s32 unused)
     BlueSoul_StopAll();
 
     player = EntityCreateInRange(ENTITY_SLOT_PLAYER, ENTITY_SLOT_PLAYER, sPlayerUpdateFuncs[gEwramData->playerStatus.currentCharacter]);
+#ifdef AOS_3DS
+    nativePlayerInit[gEwramData->playerStatus.currentCharacter](player);
+#else
     sPlayerInitFuncs[gEwramData->playerStatus.currentCharacter](player);
+#endif
     gEwramData->playerState.player = player;
     gEwramData->playerState.enemyTarget = player;
 

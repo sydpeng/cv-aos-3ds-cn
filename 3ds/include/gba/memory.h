@@ -47,8 +47,13 @@
 #define VRAM_OBJ_SIZE (0x8000)
 #define BG_SCREEN_ADDR(n) (VRAM_BASE + (n) * 0x800) /* BG tilemap (screen) block n */
 /* Integer forms for code that does address arithmetic on integers. */
+#ifdef AOS_3DS
+#define VRAM_ADDR ((uintptr_t)VRAM_BASE)
+#define VRAM_OBJ_ADDR ((uintptr_t)VRAM_OBJ)
+#else
 #define VRAM_ADDR 0x06000000
 #define VRAM_OBJ_ADDR 0x06010000
+#endif
 #define BG_SCREEN_ADDR_INT(n) (VRAM_ADDR + (n) * 0x800)
 
 #define OAM_SIZE 0x400

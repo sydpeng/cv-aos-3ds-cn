@@ -7,6 +7,17 @@
 #include "structs/ewram.h"
 #include "structs/main.h"
 
+#ifdef AOS_3DS
+#include <stdint.h>
+
+/* Entity slots are relocated with EWRAM on the port. */
+static inline int Target_IsValidEntity(const struct EwramData_EntityData *target)
+{
+    uintptr_t offset = (uintptr_t)target - (uintptr_t)gEwramData->entityData;
+    return offset < sizeof(gEwramData->entityData) && offset % sizeof(*target) == 0;
+}
+#endif
+
 extern void Effect_UpdateSpriteDebris(struct EwramData_EntityData *entity);
 extern s32 Entity_MoveWithCollisionProfile(struct EwramData_EntityData *entity, const s16 *profile, u16 stepSize, s32 flags);
 extern s32 Entity_Walk(struct EwramData_EntityData *entity, s32 speed, const void *profile, s32 flags);

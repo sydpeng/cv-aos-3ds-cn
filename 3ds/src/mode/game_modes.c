@@ -214,9 +214,7 @@ const u8 sDebugMenuSelectText[] = "Please select.\n";
 const u8 sDebugExitEmptyText[] = " ";
 const u8 sDebugExitCursorText[0x4] = ">";
 
-#ifndef AOS_PC
-extern u8 *sTextEntries[0xB4F];
-#endif /* States of TitleLogo (entity->state). */
+/* States of TitleLogo (entity->state). */
 enum {
     TITLE_LOGO_STATE_WAIT = 0,
     TITLE_LOGO_STATE_FADE_1 = 1,
@@ -685,11 +683,11 @@ s32 GameModeResetUpdate(void)
             Text8_SetRegion(0, 0, 0x1E, 4);
             Text8_ClearRegion();
             Text8_SetCursor(2, 1);
-            Text8_Print(sTextEntries[0xB4C], 0); // "English\n"
+            Text8_Print(Text_GetEntry(0xB4C), 0); // "English\n"
             Text8_SetCursor(2, 2);
-            Text8_Print(sTextEntries[0xB4D], 0); // "Français\n"
+            Text8_Print(Text_GetEntry(0xB4D), 0); // "Français\n"
             Text8_SetCursor(2, 3);
-            Text8_Print(sTextEntries[0xB4E], 0); // "Deutsch\n"
+            Text8_Print(Text_GetEntry(0xB4E), 0); // "Deutsch\n"
 
             if ((gameState->language == 0) || (gameState->language > last))
             {

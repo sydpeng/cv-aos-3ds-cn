@@ -97,7 +97,7 @@ void Sprite_GetPartCornerOffset(struct EwramData_EntityData *entity, s32 index, 
     struct SpriteFrame *frames = animation->frames;
     struct SpriteFrame *frame = (struct SpriteFrame *)(frameIndex * sizeof(*frames) + (u32)frames);
     u8 count = frame->partCount;
-    struct SpritePart *part = frame->parts;
+    struct SpritePart *part = SpriteFrame_GetParts(frame);
     if (index >= count)
         index = count - 1;
     part += count - index - 1;
@@ -122,7 +122,7 @@ void Sprite_GetPartCenterOffset(struct EwramData_EntityData *entity, s32 index, 
     struct SpriteFrame *frames = animation->frames;
     struct SpriteFrame *frame = (struct SpriteFrame *)(frameIndex * sizeof(*frames) + (u32)frames);
     u8 count = frame->partCount;
-    struct SpritePart *part = frame->parts;
+    struct SpritePart *part = SpriteFrame_GetParts(frame);
     if (index >= count)
         index = count - 1;
     part += count - index - 1;
@@ -147,7 +147,7 @@ void Sprite_GetPartOriginOffset(struct EwramData_EntityData *entity, s32 index, 
     struct SpriteFrame *frames = animation->frames;
     struct SpriteFrame *frame = (struct SpriteFrame *)(frameIndex * sizeof(*frames) + (u32)frames);
     u8 count = frame->partCount;
-    struct SpritePart *part = frame->parts;
+    struct SpritePart *part = SpriteFrame_GetParts(frame);
     if (index >= count)
         index = count - 1;
     part += count - index - 1;
@@ -502,23 +502,6 @@ s32 Target_GetX(struct EwramData_EntityData *entity)
 /**
  * @brief 6CD78 | Target y position (16.16).
  */
-#ifdef AOS_3DS
-static inline int Target_IsValidEntity(const void *p)
-{
-    u32 a = (u32)p;
-    int valid = (a >= 0x00100000u && a < 0x00B00000u);
-    if (!valid) {
-        static int dbg = 0;
-        if (dbg < 8) {
-            printf("BAD TARGET %p  player=%p\n", p, gEwramData->playerState.player);
-            dbg++;
-        }
-    }
-    /* 3DS 映像加载在 0x00100000..0x00B00000；实体指针必然落在该范围内 */
-    return valid;
-}
-#endif
-
 s32 Target_GetY(struct EwramData_EntityData *entity)
 {
     if (gEwramData->gameState.linkPlay)
@@ -538,7 +521,7 @@ s32 Target_GetPixelX(struct EwramData_EntityData *entity)
     if (!gEwramData->gameState.linkPlay)
     {
         #ifdef AOS_3DS
-        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+        if (!Target_IsValidEntity(gEwramData->playerState.enemyTarget))
 #else
         if (gEwramData->playerState.enemyTarget == NULL)
 #endif
@@ -563,7 +546,7 @@ s32 Target_GetPixelY(struct EwramData_EntityData *entity)
     if (!gEwramData->gameState.linkPlay)
     {
         #ifdef AOS_3DS
-        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+        if (!Target_IsValidEntity(gEwramData->playerState.enemyTarget))
 #else
         if (gEwramData->playerState.enemyTarget == NULL)
 #endif
@@ -612,7 +595,7 @@ s32 Target_GetVelocityY(struct EwramData_EntityData *entity)
 s32 Target_GetFlipXOrOpposite(struct EwramData_EntityData *entity)
 {
     #ifdef AOS_3DS
-        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+        if (!Target_IsValidEntity(gEwramData->playerState.enemyTarget))
 #else
         if (gEwramData->playerState.enemyTarget == NULL)
 #endif
@@ -684,7 +667,7 @@ s32 Target_IsInRect(s32 left_, s32 top_, s32 width_, s32 height_)
     u16 height = height_;
 
     #ifdef AOS_3DS
-        if (gEwramData->playerState.enemyTarget == NULL || !Target_IsValidEntity(gEwramData->playerState.enemyTarget))
+        if (!Target_IsValidEntity(gEwramData->playerState.enemyTarget))
 #else
         if (gEwramData->playerState.enemyTarget == NULL)
 #endif
@@ -847,23 +830,11 @@ void Entity_EnableBoxes(struct EwramData_EntityData *entity, void *onHit, void *
 }
 
 /**
- * @brief Interpret animation steps as SpriteFrame records and return the
- * largest boxCount over stepCount records.
+ * @brief Return the largest collision box count in the attached sprite sheet.
  */
 s32 Anim_GetMaxBoxCount(struct EwramData_EntityData *entity)
 {
-    struct SpriteFrame *frames;
-    s32 maxBoxes;
-    s32 i;
-
-    frames = (struct SpriteFrame *)entity->animScript->steps;
-    maxBoxes = 0;
-    for (i = 0; i < entity->animScript->stepCount; i++)
-    {
-        if (frames[i].boxCount > maxBoxes)
-            maxBoxes = frames[i].boxCount;
-    }
-    return maxBoxes;
+    return SpriteSlot_GetMaxBoxCount(&entity->spriteSlot);
 }
 
 /**

@@ -487,7 +487,8 @@ s32 BgMap_GetBlockTileIndex(struct BgMapMetadata *metadata, u16 tileX, u16 tileY
 
     blockX = tileX >> 0x2;
     blockY = tileY >> 0x2;
-    block = metadata->blockMap[blockX + ((blockY << 0x3) * metadata->widthCells)];
+    u16 *blocks = aos_rom_payload(metadata->blockMap);
+    block = blocks[blockX + ((blockY << 0x3) * metadata->widthCells)];
     flip = block & 0xC000;
     gIwramData.blockFlipFlags = flip >> 0xC;
 
@@ -604,7 +605,7 @@ u32 BgMap_GetTileEntry(struct BgMapMetadata *metadata, u16 tileX, u16 tileY)
 
     if (!(metadata->formatFlags & 2))
     {
-        tiles = metadata->tileData;
+        tiles = aos_rom_payload(metadata->tileData);
     }
     else if (metadata == gEwramData->bgInfo[1].pBgMetadata)
     {

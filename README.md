@@ -4,8 +4,7 @@
 
 把 GBA 经典银河城游戏《恶魔城：晓月圆舞曲》（美版）移植到 Nintendo 3DS，参考 [zelda-tmc-3ds-cn](https://github.com/frilxy/zelda-tmc-3ds-cn) 的移植模式：**反编译源码原生编译 + 自写 GBA→3DS 硬件层**，提供简体中文下屏界面，并支持读取玩家自备的中文 ROM 文本。
 
-> [!WARNING]
-> **当前处于立项/验证阶段（里程碑 M0），尚无可用 CIA。** 本仓库目前只包含项目骨架、路线图和调研文档。请关注 [ROADMAP.md](ROADMAP.md) 与 [Releases](https://github.com/) 页面的进展。
+**当前进度为 M1。** 3DSX 已在 Azahar 2127.1 中完成从新游戏到 Castle Corridor 首场僵尸战斗的验证。构建与验证范围见[项目进度](STATUS.md)。
 
 > [!IMPORTANT]
 > **法律声明**：本项目是非官方同人移植，与 Konami、任天堂无隶属关系。《恶魔城》及《晓月圆舞曲》相关的游戏内容、美术、音乐、文本等权利归 Konami 等权利人所有。**本仓库不包含任何 ROM、GBA BIOS、游戏素材或游戏文本。** 要运行游戏，你必须自备合法取得的《Castlevania: Aria of Sorrow (USA)》ROM；要玩中文剧情，还需自备已应用中文汉化补丁的 ROM。

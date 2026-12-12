@@ -86,15 +86,15 @@ void BgAffineSet(struct BgAffineSrcData *src, struct BgAffineDstData *dest, s32 
         float c = cosf(ang);
         float sn = sinf(ang);
         float pa = fx * c;
-        float pb = -fy * sn;
-        float pc = fx * sn;
+        float pb = -fx * sn;
+        float pc = fy * sn;
         float pd = fy * c;
         d->pa = (s16)(pa * 256.0f);
         d->pb = (s16)(pb * 256.0f);
         d->pc = (s16)(pc * 256.0f);
         d->pd = (s16)(pd * 256.0f);
-        d->dx = (s32)(s->scrX - (s->texX * pa + s->texY * pc));
-        d->dy = (s32)(s->scrY - (s->texX * pb + s->texY * pd));
+        d->dx = s->texX - s->scrX * d->pa - s->scrY * d->pb;
+        d->dy = s->texY - s->scrX * d->pc - s->scrY * d->pd;
     }
 }
 
@@ -102,17 +102,15 @@ void BgAffineSet(struct BgAffineSrcData *src, struct BgAffineDstData *dest, s32 
 void LZ77UnCompWram(const u32 *src, void *dest) {
     const u8 *in = (const u8 *)src;
     u8 *out = (u8 *)dest;
-    u32 header = in[0] | (in[1] << 8) | (in[2] << 16) | (in[3] << 24);
+    u32 outLen = in[1] | (in[2] << 8) | (in[3] << 16);
     in += 4;
-    /* 解压后大小在字节 1-3（24 位小端） */
-    u32 outLen = (header >> 8) & 0xFFFFFF;
     u32 outCount = 0;
 
     while (outCount < outLen) {
         u8 flags = *in++;
         for (int i = 0; i < 8 && outCount < outLen; i++) {
             if (flags & 0x80) {
-                u16 token = in[0] | (in[1] << 8);
+                u16 token = (in[0] << 8) | in[1];
                 in += 2;
                 u32 length = ((token >> 12) & 0xF) + 3; /* 4 位长度字段，+3 */
                 u32 disp = token & 0xFFF;

@@ -2102,6 +2102,8 @@ void RedSoul_CancelAll(void)
     Sound_ClearTracked();
     gEwramData->playerState.enemyTarget = gEwramData->playerState.player;
     gEwramData->playerState.nbrActiveRedSoulEntities = 0;
+    if (gEwramData->playerState.player == NULL)
+        return;
     Player_ResetContactImmunity();
 
     if (gEwramData->playerStatus.currentCharacter == 0)

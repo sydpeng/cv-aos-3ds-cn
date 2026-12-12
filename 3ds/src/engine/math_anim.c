@@ -12,6 +12,9 @@
 #include "obj_gfx.h"
 #include "data/data_0E1CD0.h"
 #include "sprite_slot.h"
+#ifdef AOS_3DS
+#include "aos_memory.h"
+#endif
 
 /**
  * @brief 3E820 | Multiply two 8.8 fixed-point numbers
@@ -709,7 +712,7 @@ s32 Anim_UpdateGfxFrame0(struct EwramData_EntityData *entity)
         if (entity->animFrame < graphics->frameCount)
             palette = graphics->frames[entity->animFrame].parts->gfxFrame;
         else
-            palette = graphics->frames->parts->gfxFrame;
+            palette = SpriteFrame_GetParts(graphics->frames)->gfxFrame;
         sprite = Sprite_GetTileSlot(entity);
         if (ObjGfx_GetFrame(sprite, 0) != palette)
             ObjGfx_SetFrame(sprite, 0, palette, 1);
@@ -747,7 +750,7 @@ s32 Anim_UpdateGfxFrame1(struct EwramData_EntityData *entity)
         count = frameData->partCount;
         for (i = 0; i < count; i++)
         {
-            palette = frameData->parts[i].gfxFrame;
+            palette = SpriteFrame_GetParts(frameData)[i].gfxFrame;
             if (palette != 0)
                 break;
         }
@@ -917,6 +920,9 @@ s32 Anim_StartIndexed(struct EwramData_EntityData *entity, u16 script, u8 mode, 
     {
         entity->animMode = mode;
         entity->animScript = graphics->scriptTable[script];
+#ifdef AOS_3DS
+        entity->animScript = aos_rom_data_pointer(entity->animScript);
+#endif
         entity->animFlags = flags | 8;
         entity->animScriptIndex = script;
         entity->animStep = 0;
@@ -1199,7 +1205,7 @@ void BgMap_FillAffineBG2(s32 bgIndex)
     u32 *tiles;
 
     bg = &gEwramData->bgInfo[bgIndex];
-    blocks = bg->pBgMetadata->blockMap;
+    blocks = aos_rom_payload(bg->pBgMetadata->blockMap);
 
     if (bgIndex == 2)
     {

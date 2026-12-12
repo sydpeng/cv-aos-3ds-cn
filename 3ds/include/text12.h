@@ -16,6 +16,7 @@ extern void Text8_BuildGlyphRows(u16 ch, u32 skip, u32 width);
 extern void Text8_BlitGlyphAcrossColumns(u16 ch, u32 skip, u32 width);
 extern void Text8_ClearWithinColumn(u32 width);
 extern void Text8_ClearAcrossColumns(u32 width);
+u8 *Text_GetEntry(s32 index);
 extern void Text_Initialize(void);
 extern void Text12_SetCursor(u16 column, u16 row);
 extern void Text12_SetPixelCursor(u16 pixelX, u16 row);

@@ -34,11 +34,164 @@
 #include "constants/songs.h"
 #include "structs/entity_render_flags.h"
 
-#ifndef AOS_PC
-extern void (*const sEventSceneCreateFuncs[])(struct EwramData_EntityData *entity);
-#endif
-#ifndef AOS_PC
-extern u32 (*const sEventSceneUpdateFuncs[])(struct EwramData_EntityData *entity);
+#ifdef AOS_3DS
+/* ROM callback addresses refer to GBA code. Keep the original scene ID order. */
+void EventSceneOpening_Init(void);
+s32 EventSceneOpening_Update(struct EwramData_EntityData *entity);
+void EventSceneUnusedOpening_Init(void);
+s32 EventSceneUnusedOpening_Update(struct EwramData_EntityData *entity);
+void EventSceneEmpty_Init(struct EwramData_EntityData *entity);
+void EventSceneEmpty_Update(struct EwramData_EntityData *entity);
+void EventScenePrologueBattle_Init(struct EwramData_EntityData *entity);
+s32 EventScenePrologueBattle_Update(struct EwramData_EntityData *entity);
+void EventSceneMeetGraham_Init(struct EwramData_EntityData *entity);
+s32 EventSceneMeetGraham_Update(struct EwramData_EntityData *entity);
+void EventSceneMeetYoko_Init(struct EwramData_EntityData *entity);
+s32 EventSceneMeetYoko_Update(struct EwramData_EntityData *entity);
+void EventSceneMeetJ_Init(struct EwramData_EntityData *entity);
+s32 EventSceneMeetJ_Update(struct EwramData_EntityData *entity);
+void EventSceneGrahamClaimsDracula_Init(struct EwramData_EntityData *entity);
+s32 EventSceneGrahamClaimsDracula_Update(struct EwramData_EntityData *entity);
+void EventSceneYokoPlansTrap_Init(struct EwramData_EntityData *entity);
+s32 EventSceneYokoPlansTrap_Update(struct EwramData_EntityData *entity);
+void EventSceneRescueYoko_Init(struct EwramData_EntityData *self);
+s32 EventSceneRescueYoko_Update(struct EwramData_EntityData *entity);
+void EventSceneJRegainsMemories_Init(struct EwramData_EntityData *entity);
+s32 EventSceneJRegainsMemories_Update(struct EwramData_EntityData *entity);
+void EventSceneGrahamBattleStart_Init(struct EwramData_EntityData *entity);
+s32 EventSceneGrahamBattleStart_Update(struct EwramData_EntityData *entity);
+void EventSceneOpenPortal_Init(struct EwramData_EntityData *entity);
+s32 EventSceneOpenPortal_Update(struct EwramData_EntityData *entity);
+void EventSceneGrahamSeesSomaPower_Init(void);
+s32 EventSceneGrahamSeesSomaPower_Update(struct EwramData_EntityData *entity);
+void EventSceneGrahamNotDracula_Init(void);
+s32 EventSceneGrahamNotDracula_Update(struct EwramData_EntityData *entity);
+void EventSceneSomaAwakens_Init(struct EwramData_EntityData *entity);
+s32 EventSceneSomaAwakens_Update(struct EwramData_EntityData *entity);
+void EventSceneArikadoChaosPath_Init(struct EwramData_EntityData *entity);
+s32 EventSceneArikadoChaosPath_Update(struct EwramData_EntityData *entity);
+void EventSceneGrahamTransforms_Init(void);
+s32 EventSceneGrahamTransforms_Update(struct EwramData_EntityData *entity);
+void EventSceneGrahamLastWords_Init(void);
+s32 EventSceneGrahamLastWords_Update(struct EwramData_EntityData *entity);
+void EventSceneJuliusBattleStart_Init(struct EwramData_EntityData *entity);
+s32 EventSceneJuliusBattleStart_Update(struct EwramData_EntityData *entity);
+void EventSceneJuliusBattleEnd_Init(void);
+s32 EventSceneJuliusBattleEnd_Update(struct EwramData_EntityData *entity);
+void EventSceneJuliusBattleMusic_Init(struct EwramData_EntityData *entity);
+s32 EventSceneJuliusBattleMusic_Update(struct EwramData_EntityData *entity);
+void EventSceneChaoticRealmMessages_Init(void);
+s32 EventSceneChaoticRealmMessages_Update(struct EwramData_EntityData *entity);
+void EventSceneReturnHome_Init(struct EwramData_EntityData *entity);
+s32 EventSceneReturnHome_Update(struct EwramData_EntityData *entity);
+void EventSceneEndingWakeUp_Init(struct EwramData_EntityData *entity);
+s32 EventSceneEndingWakeUp_Update(struct EwramData_EntityData *entity);
+void EventSceneMeetHammer_Init(struct EwramData_EntityData *entity);
+s32 EventSceneMeetHammer_Update(struct EwramData_EntityData *entity);
+void EventSceneHammerTalk_Init(struct EwramData_EntityData *entity);
+s32 EventSceneHammerTalk_Update(struct EwramData_EntityData *entity);
+void EventSceneMinaTalk_Init(struct EwramData_EntityData *entity);
+s32 EventSceneMinaTalk_Update(struct EwramData_EntityData *entity);
+void EventSceneUnconsciousYoko_Init(struct EwramData_EntityData *entity);
+s32 EventSceneUnconsciousYoko_Update(struct EwramData_EntityData *entity);
+void EventSceneJuliusModeEnding_Init(struct EwramData_EntityData *entity);
+s32 EventSceneJuliusModeEnding_Update(struct EwramData_EntityData *entity);
+void EventSceneEnding_Init(void);
+s32 EventSceneEnding_Update(struct EwramData_EntityData *entity);
+void EventSceneJuliusKeepsPromise_Init(struct EwramData_EntityData *entity);
+s32 EventSceneJuliusKeepsPromise_Update(struct EwramData_EntityData *entity);
+
+static void EventSceneOpening_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneOpening_Init();
+}
+
+static void EventSceneUnusedOpening_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneUnusedOpening_Init();
+}
+
+static s32 EventSceneEmpty_UpdateEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneEmpty_Update(entity);
+    return 0;
+}
+
+static void EventSceneGrahamSeesSomaPower_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneGrahamSeesSomaPower_Init();
+}
+
+static void EventSceneGrahamNotDracula_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneGrahamNotDracula_Init();
+}
+
+static void EventSceneGrahamTransforms_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneGrahamTransforms_Init();
+}
+
+static void EventSceneGrahamLastWords_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneGrahamLastWords_Init();
+}
+
+static void EventSceneJuliusBattleEnd_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneJuliusBattleEnd_Init();
+}
+
+static void EventSceneChaoticRealmMessages_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneChaoticRealmMessages_Init();
+}
+
+static void EventSceneEnding_InitEntity(struct EwramData_EntityData *entity)
+{
+    EventSceneEnding_Init();
+}
+
+static const struct {
+    void (*init)(struct EwramData_EntityData *);
+    s32 (*update)(struct EwramData_EntityData *);
+} nativeEventScenes[] = {
+    {EventSceneOpening_InitEntity, EventSceneOpening_Update},
+    {EventSceneUnusedOpening_InitEntity, EventSceneUnusedOpening_Update},
+    {EventSceneEmpty_Init, EventSceneEmpty_UpdateEntity},
+    {EventScenePrologueBattle_Init, EventScenePrologueBattle_Update},
+    {EventSceneMeetGraham_Init, EventSceneMeetGraham_Update},
+    {EventSceneMeetYoko_Init, EventSceneMeetYoko_Update},
+    {EventSceneMeetJ_Init, EventSceneMeetJ_Update},
+    {EventSceneGrahamClaimsDracula_Init, EventSceneGrahamClaimsDracula_Update},
+    {EventSceneYokoPlansTrap_Init, EventSceneYokoPlansTrap_Update},
+    {EventSceneRescueYoko_Init, EventSceneRescueYoko_Update},
+    {EventSceneJRegainsMemories_Init, EventSceneJRegainsMemories_Update},
+    {EventSceneGrahamBattleStart_Init, EventSceneGrahamBattleStart_Update},
+    {EventSceneOpenPortal_Init, EventSceneOpenPortal_Update},
+    {EventSceneGrahamSeesSomaPower_InitEntity, EventSceneGrahamSeesSomaPower_Update},
+    {EventSceneGrahamNotDracula_InitEntity, EventSceneGrahamNotDracula_Update},
+    {EventSceneSomaAwakens_Init, EventSceneSomaAwakens_Update},
+    {EventSceneArikadoChaosPath_Init, EventSceneArikadoChaosPath_Update},
+    {EventSceneGrahamTransforms_InitEntity, EventSceneGrahamTransforms_Update},
+    {EventSceneGrahamLastWords_InitEntity, EventSceneGrahamLastWords_Update},
+    {EventSceneJuliusBattleStart_Init, EventSceneJuliusBattleStart_Update},
+    {EventSceneJuliusBattleEnd_InitEntity, EventSceneJuliusBattleEnd_Update},
+    {EventSceneJuliusBattleMusic_Init, EventSceneJuliusBattleMusic_Update},
+    {EventSceneChaoticRealmMessages_InitEntity, EventSceneChaoticRealmMessages_Update},
+    {EventSceneReturnHome_Init, EventSceneReturnHome_Update},
+    {EventSceneEndingWakeUp_Init, EventSceneEndingWakeUp_Update},
+    {EventSceneMeetHammer_Init, EventSceneMeetHammer_Update},
+    {EventSceneHammerTalk_Init, EventSceneHammerTalk_Update},
+    {EventSceneMinaTalk_Init, EventSceneMinaTalk_Update},
+    {EventSceneUnconsciousYoko_Init, EventSceneUnconsciousYoko_Update},
+    {EventSceneJuliusModeEnding_Init, EventSceneJuliusModeEnding_Update},
+    {EventSceneEnding_InitEntity, EventSceneEnding_Update},
+    {EventSceneJuliusKeepsPromise_Init, EventSceneJuliusKeepsPromise_Update},
+};
+#elif !defined(AOS_PC)
+extern void (*const sEventSceneCreateFuncs[])(struct EwramData_EntityData *);
+extern u32 (*const sEventSceneUpdateFuncs[])(struct EwramData_EntityData *);
 #endif
 
 void ObjectTable_UpdateAnimation(struct EwramData_EntityData *entity);
@@ -221,7 +374,11 @@ void EventSceneControllerCreate(struct EwramData_EntityData *entity)
         EntityDelete(entity);
         return;
     }
+#ifdef AOS_3DS
+    nativeEventScenes[entity->spawnParam0].init(entity);
+#else
     sEventSceneCreateFuncs[entity->spawnParam0](entity);
+#endif
     if (entity->deleteRequested)
     {
         EntityDelete(entity);
@@ -259,7 +416,11 @@ void EventSceneControllerUpdate(struct EwramData_EntityData *entity)
     {
         ewram->gameState.textWindowState = 5;
     }
+#ifdef AOS_3DS
+    playerInputs = nativeEventScenes[entity->spawnParam0].update(entity);
+#else
     playerInputs = sEventSceneUpdateFuncs[entity->spawnParam0](entity);
+#endif
     if (gEwramData->gameState.stateFlags & STATE_EVENT_RUNNING)
     {
         SetPlayerInput(1, playerInputs);

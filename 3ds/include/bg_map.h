@@ -2,9 +2,10 @@
 #define BG_MAP_H
 
 #include "types.h"
+#include "gba/memory.h"
 
 /* Menu BG screen map in VRAM: 32 u16 entries per row. */
-#define BG_MAP_VRAM 0x0600E000
+#define BG_MAP_VRAM BG_SCREEN_ADDR_INT(28)
 
 /* Address of map entry (x, y), computed in the original's order (inlined
  * by the number printers HudMap_PrintNumberAttr..HudMap_PrintNumber). */

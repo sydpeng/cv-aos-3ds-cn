@@ -1,5 +1,6 @@
 #ifndef AOS_MEMORY_H
 #define AOS_MEMORY_H
+#include <stdint.h>
 
 #include "types.h"
 
@@ -21,5 +22,13 @@ extern u8 gOam[AOS_OAM_SIZE];
 extern u8 gSram[AOS_SRAM_SIZE];
 extern u8 gRegBase[AOS_REG_SIZE];
 extern u8 gRom[AOS_ROM_SIZE];
+
+/* ROM 内的指针表也可能位于未重映射的资源区。仅转换取出的地址。 */
+static inline void *aos_rom_data_pointer(void *pointer) {
+    uintptr_t address = (uintptr_t)pointer;
+    if (address >= 0x08000000u && address < 0x08000000u + AOS_ROM_SIZE)
+        return gRom + (address - 0x08000000u);
+    return pointer;
+}
 
 #endif /* AOS_MEMORY_H */

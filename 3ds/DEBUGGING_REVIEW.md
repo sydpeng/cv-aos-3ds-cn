@@ -1,5 +1,7 @@
 # 调试复盘 / Debugging Review — 2026-12-08
 
+12 月 11 日的 Castle Corridor 战斗复测及修复见[调试复盘](../docs/DEBUGGING_REVIEW.md)。以下为 12 月 8 日记录。
+
 > 项目：《恶魔城 晓月圆舞曲》Nintendo 3DS 原生双屏移植（简体中文）
 > 仓库：https://github.com/sydpeng/cv-aos-3ds-cn
 > 本文记录 M1（跑起来）阶段「运行时调试」的进展、已修复问题、当前阻塞点与下一步计划。
