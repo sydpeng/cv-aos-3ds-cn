@@ -74,7 +74,25 @@ void remap_rom_pointers(void) {
     remap_data_range(0x5254A0, 0x5254C0);
     /* sMenuCursorPalette 指向菜单 OBJ 的调色板资源，包含手指和页面标题。 */
     remap_data_range(0x5254FC, 0x525500);
+    /* 只转换指针表，表间的关节坐标、角度和动画帧保留原值。 */
+    remap_data_range(0x5265F8, 0x526608); /* sLegionWalkingCorpsePoints */
+    /* 对话表跳过首字计数。9 组窗口资源各含图块、调色板和背景元数据指针。 */
+    remap_data_range(0x5269E0, 0x5269FC); /* sConversationTextTable.lists */
+    remap_data_range(0x526C78, 0x526CE4); /* sTextWindowGfx */
+    remap_data_range(0x527048, 0x5270CC); /* sGolemPartPoses */
+    remap_data_range(0x527354, 0x5273D8); /* sGolemPartAngles */
+    remap_data_range(0x52778C, 0x52781C); /* sGreatArmorPartPoses */
+    remap_data_range(0x527B7C, 0x527C0C); /* sGreatArmorPartAngles */
+    remap_data_range(0x527C1C, 0x527C30); /* sDevilPartPoses */
+    remap_data_range(0x527CD0, 0x527CE4); /* sDevilPartAngles */
+    remap_data_range(0x527FD8, 0x52804C); /* sCreakingSkullPartPoses */
+    remap_data_range(0x5280B0, 0x528124); /* sCreakingSkullPartAngles */
+    remap_data_range(0x528148, 0x528168); /* sStolasPartPoses */
+    remap_data_range(0x5281A8, 0x5281C8); /* sStolasPartAngles */
+    remap_data_range(0x52844C, 0x5284A4); /* sBigGolemPartPoses */
+    remap_data_range(0x52858C, 0x528604); /* sBigGolemPartAngles */
     /* Skull Archer 三种射击模式指向 ROM 中的帧号和高度序列。 */
     remap_data_range(0x528614, 0x528620);
+    remap_data_range(0x5286C8, 0x5286DC); /* sMinotaurAxeFrames */
 }
 #endif

@@ -31,4 +31,14 @@ static inline void *aos_rom_data_pointer(void *pointer) {
     return pointer;
 }
 
+#if defined(AOS_3DS) && !defined(AOS_PC)
+void *aos_rom_payload(const void *pointer);
+
+/* 只有类型 0 的像素紧跟帧头。压缩资源和帧表在 +4 处保存已重映射的指针。 */
+static inline void *aos_obj_frame_data(void *resource) {
+    u8 *raw = aos_rom_payload(resource);
+    return raw && raw[0] == 0 ? raw : resource;
+}
+#endif
+
 #endif /* AOS_MEMORY_H */

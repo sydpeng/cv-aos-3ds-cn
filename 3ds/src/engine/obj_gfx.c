@@ -21,6 +21,12 @@
 #include "data/data_0E1CD0.h"
 #include "data/data_118B48.h"
 
+#if defined(AOS_3DS) && !defined(AOS_PC)
+#include "aos_memory.h"
+#else
+#define aos_obj_frame_data(resource) (resource)
+#endif
+
 extern s32 (*gObjAffineGetFlipXFunc)(s32);
 extern s32 (*gObjAffineGetFlipYFunc)(s32);
 extern u16 *(*gObjAllocManyFunc)(u32);
@@ -200,7 +206,7 @@ void ObjGfx_DecompressSet(struct ObjGfxFrameSet *set)
 
     for (i = 0; i < set->frameCount; i++)
     {
-        src = set->frames[i];
+        src = aos_obj_frame_data(set->frames[i]);
         dst = &gEwramData->objGfxFrameBuffers[i];
         length = src->widthTiles * src->heightTiles * src->bitsPerPixel * 8 + 4;
         switch (src->kind)
@@ -542,6 +548,9 @@ static inline void CopyTileRows(s32 slot, u8 *src, s32 size, s32 queued)
 
 static inline void LoadTiles(u8 *resource, s32 slot, s32 size, u32 queued)
 {
+    /* Resolve the frame list first. A raw 16x8 tile header (00 04 10 08)
+     * looks like a ROM pointer, as do some words in the tile pixels. */
+    resource = aos_obj_frame_data(resource);
     switch (resource[0])
     {
         case 1:
@@ -662,7 +671,7 @@ s32 ObjGfx_Load(u8 *resource, s32 flags)
         return slot;
     }
 
-    size = SlotsForHeight(resource[3]);
+    size = SlotsForHeight(((u8 *)aos_obj_frame_data(resource))[3]);
     slot = tmp = ObjTiles_Alloc(size, 1, flags);
     if (slot < 0)
     {
@@ -784,6 +793,7 @@ s32 ObjGfx_LoadTilesAt(s32 tileSlot, u8 *resource, s32 offset, s32 first, u32 co
         slotBytes <<= 1;
     }
 
+    resource = aos_obj_frame_data(resource);
     switch (resource[0])
     {
         case 1:
@@ -793,6 +803,8 @@ s32 ObjGfx_LoadTilesAt(s32 tileSlot, u8 *resource, s32 offset, s32 first, u32 co
         case 0:
             tiles = resource + 4;
             break;
+        default:
+            return 0;
     }
 
     for (i = 0; i < count; i++)
@@ -837,7 +849,8 @@ s32 ObjGfx_SetFrame(s32 tileSlot, s32 index, s32 frame, s32 flags)
     }
     list++;
 
-    ObjGfx_LoadTilesAt(tileSlot, list[frame], index * entry->size, 0, entry->size, flags);
+    if (!ObjGfx_LoadTilesAt(tileSlot, list[frame], index * entry->size, 0, entry->size, flags))
+        return 0;
     entry->frames[index] = frame;
     return 1;
 }
@@ -1229,6 +1242,7 @@ static inline void CopyRows(s32 tile, u8 *src, s32 width, s32 queued)
 
 static inline void LoadTiles2(u8 *data, s32 tile, s32 width, u32 queued)
 {
+    data = aos_obj_frame_data(data);
     switch (data[0])
     {
         case 1:
@@ -1331,6 +1345,7 @@ s32 ObjTiles_LoadFrame(s32 firstSlot, struct ObjTileFrameSource *src, u32 varian
     }
     frameSize *= 4;
 
+    src = aos_obj_frame_data(src);
     if (src->kind == 1)
     {
         u8 *tmp = gEwramData->gfxDecompBuffer;
@@ -1401,20 +1416,21 @@ s32 ObjTiles_LoadFrame(s32 firstSlot, struct ObjTileFrameSource *src, u32 varian
 s32 ObjGfx_LoadResource(u8 *resource, s32 flags)
 {
     s32 slot;
+    const u8 *header = aos_obj_frame_data(resource);
 
     slot = -1;
 
-    switch (resource[0])
+    switch (header[0])
     {
         case 0:
         case 1:
             slot = ObjGfx_Load(resource, flags);
             break;
         case 2:
-            slot = ObjGfx_LoadFrames(resource, resource[2], resource[3], flags);
+            slot = ObjGfx_LoadFrames(resource, header[2], header[3], flags);
             break;
         case 3:
-            slot = ObjGfx_LoadSet(resource, resource[2], resource[3], flags);
+            slot = ObjGfx_LoadSet(resource, header[2], header[3], flags);
             break;
     }
 

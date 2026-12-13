@@ -72,6 +72,13 @@ int main(void) {
     u8 *part = gRom + 0x20C000;
     const u8 geometry[] = {32, 16, 32, 8};
     memcpy(part, geometry, sizeof(geometry));
+    /* Julius 的帧表需要转换地址，帧头和像素必须按原始字节读取。 */
+    const u32 juliusFrame = 0x081F42A4;
+    const u8 tiles[] = {0, 4, 16, 8, 0x20, 0x10, 0x12, 8};
+    memcpy(gRom + 0x119524, &juliusFrame, 4);
+    memcpy(gRom + 0x1F42A4, tiles, sizeof(tiles));
+    const u32 legionFrame[] = {0x10100401, 0x0861BFC0};
+    memcpy(gRom + 0x1CC06C, legionFrame, sizeof(legionFrame));
     const unsigned weaponOffsets[] = {0x4F10BC, 0x4F10C0, 0x4F1178, 0x4F117C,
                                       0x4F1234, 0x4F1238, 0x4F1248, 0x4F124C};
     const u32 original = 0x081AA53C;
@@ -97,8 +104,48 @@ int main(void) {
     memcpy(gRom + 0x528610, &original, 4);
     memcpy(gRom + 0x528614, archer, sizeof(archer));
     memcpy(gRom + 0x528620, &original, 4);
+    /* 在各表两侧放入看似地址的普通数据，防止扩大扫描范围。 */
+    static const struct { u32 start, count; } tables[] = {
+        {0x5265F8, 4}, /* LegionWalkingCorpsePoints */
+        {0x5269E0, 7}, /* ConversationTextTable.lists */
+        {0x526C78, 27}, /* TextWindowGfx: tiles, palette, layer */
+        {0x527048, 33}, /* GolemPartPoses */
+        {0x527354, 33}, /* GolemPartAngles */
+        {0x52778C, 36}, /* GreatArmorPartPoses */
+        {0x527B7C, 36}, /* GreatArmorPartAngles */
+        {0x527C1C, 5}, /* DevilPartPoses */
+        {0x527CD0, 5}, /* DevilPartAngles */
+        {0x527FD8, 29}, /* CreakingSkullPartPoses */
+        {0x5280B0, 29}, /* CreakingSkullPartAngles */
+        {0x528148, 8}, /* StolasPartPoses */
+        {0x5281A8, 8}, /* StolasPartAngles */
+        {0x52844C, 22}, /* BigGolemPartPoses */
+        {0x52858C, 30}, /* BigGolemPartAngles */
+        {0x5286C8, 5}, /* MinotaurAxeFrames */
+    };
+    for (unsigned i = 0; i < sizeof(tables) / sizeof(*tables); ++i)
+        for (unsigned j = 0; j < tables[i].count + 2; ++j)
+            memcpy(gRom + tables[i].start - 4 + 4 * j, &original, 4);
     remap_rom_pointers();
     u32 mapped;
+    memcpy(&mapped, gRom + 0x119524, 4);
+    if (mapped != (u32)(uintptr_t)(gRom + 0x1F42A4) ||
+        memcmp(aos_obj_frame_data(gRom + 0x1F42A4), tiles, sizeof(tiles))) return 1;
+    const u8 *compressed = aos_obj_frame_data(gRom + 0x1CC06C);
+    memcpy(&mapped, compressed + 4, 4);
+    if (compressed[0] != 1 || mapped != (u32)(uintptr_t)(gRom + 0x61BFC0)) return 1;
+    for (unsigned i = 0; i < sizeof(tables) / sizeof(*tables); ++i) {
+        for (unsigned j = 0; j < tables[i].count + 2; ++j) {
+            u32 offset = tables[i].start - 4 + 4 * j;
+            u32 expected = j == 0 || j > tables[i].count ? original
+                : (u32)(uintptr_t)(gRom + (original - 0x08000000u));
+            memcpy(&mapped, gRom + offset, 4);
+            if (mapped != expected) {
+                fprintf(stderr, "ROM table offset %08x: %08x != %08x\n", offset, mapped, expected);
+                return 1;
+            }
+        }
+    }
     for (unsigned i = 0; i < 3; ++i) {
         memcpy(&mapped, gRom + 0x528614 + i * 4, 4);
         if (mapped != (u32)(uintptr_t)(gRom + (archer[i] - 0x08000000u))) {

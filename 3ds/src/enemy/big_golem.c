@@ -1299,7 +1299,9 @@ void BigGolem_UpdateAttack(struct EwramData_EntityData *entity)
 void BigGolem_UpdatePart(struct EwramData_EntityData *entity, s32 index)
 {
     struct BigGolemPart *parts = entity->ext.bigGolem.parts;
-    const s16 *pose = sBigGolemPartPoses[(s8)entity->ext.joint.pose];
+    /* All 22 position entries share one layout. Attack poses 22–29
+     * only have angle entries, so never index positions with those IDs. */
+    const s16 *pose = sBigGolemPartPoses[0];
     const s32 *angles = sBigGolemPartAngles[(s8)entity->ext.joint.pose];
     s32 x, y, dx, dy, timer;
     struct BigGolemPart *p = (struct BigGolemPart *)(index * sizeof(struct BigGolemPart) + (u32)parts);
