@@ -1,6 +1,8 @@
 #ifndef GBA_MEMORY_H
 #define GBA_MEMORY_H
 
+#include "types.h"
+
 #ifdef AOS_3DS
 /* 原生 3DS 移植：GBA 内存区重定向到真实缓冲区（见 port/aos_memory.h） */
 #include "aos_memory.h"
@@ -55,6 +57,17 @@
 #define VRAM_OBJ_ADDR 0x06010000
 #endif
 #define BG_SCREEN_ADDR_INT(n) (VRAM_ADDR + (n) * 0x800)
+
+/* BG queue destinations are 16-bit byte offsets within background VRAM. */
+static inline u16 BgVramOffset(const void *address)
+{
+    return (u16)((const u8 *)address - (const u8 *)VRAM_BASE);
+}
+
+static inline u16 BgVramAdvance(u16 offset, u32 step, u32 wrapMask)
+{
+    return (offset & ~wrapMask) | ((offset + step) & wrapMask);
+}
 
 #define OAM_SIZE 0x400
 

@@ -68,14 +68,10 @@ s32 EquipmentMenu_UpdateList(struct EwramData_EntityData *page)
         }
         else
         {
-            s32 slot = page->subState - 1;
-            slots = &stats->equippedArmor;
-            if (slots[slot] != 0xFF)
+            slots = page->subState == 1 ? &stats->equippedArmor : &stats->equippedAccessory;
+            if (*slots != 0xFF)
                 EquipmentList_UpdateForEquip(page);
-            {
-                s32 slot2 = page->subState - 1;
-                slots[slot2] = page->ext.menuList.item;
-            }
+            *slots = page->ext.menuList.item;
         }
         Player_RefreshEquipmentStats();
         YellowSoul_Restart(gEwramData->playerStatus.equippedYellowSoul, 1);

@@ -49,3 +49,19 @@ for index in range(32):
                    for name, addr in addresses.items()):
             raise SystemExit(f"Scene {index} callback {slot} does not reference a native function")
 print("All 32 scene entries contain linked initializer and update functions")
+
+# 暂停菜单按 ROM 页序调用原生函数，避免跳到 GBA Thumb 地址。
+pages = ("Soul", "Equipment", "Item", "Ability", "Save", "ButtonConfig", "Bestiary")
+for action in ("Open", "Update"):
+    expected = b"".join(addresses[f"{page}Menu_{action}"].to_bytes(4, "little") for page in pages)
+    if symbol_bytes(elf, "nativeMenu" + action) != expected:
+        raise SystemExit(f"Incorrect pause menu {action} table")
+print("All 7 pause menu pages match native callbacks")
+
+# Dump 17 jumped to 0x0805262D through variant 2 of the roller object.
+if "nativeRollerUpdates" not in addresses:
+    raise SystemExit("Missing native roller update table")
+expected = b"".join(addresses[f"RollerVariant{i}_Update"].to_bytes(4, "little") for i in range(3))
+if symbol_bytes(elf, "nativeRollerUpdates") != expected:
+    raise SystemExit("Incorrect roller callbacks")
+print("All 3 roller variants reference native callbacks")

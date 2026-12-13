@@ -64,5 +64,17 @@ void remap_rom_pointers(void) {
     remap_data_range(RODATA_START, RODATA_END);
     /* Adjacent pointer tables: weapon graphics (47), sheets (47), attack poses (5). */
     remap_data_range(0x4F10C0, 0x4F124C);
+    /* sParticleAnimEntries[4..8] 每项 8 字节，仅后 4 字节是动画指针。
+     * 不扫描前面的内嵌帧数据，避免把普通帧误改成地址。 */
+    for (u32 p = 0x5251CC; p <= 0x5251EC; p += 8)
+        remap_data_range(p, p + 4);
+    remap_data_range(0x5251F4, 0x5251F8); /* sPlayerFlashInfo */
+    remap_data_range(0x525498, 0x5254A0); /* sParticleTemplateLists */
+    /* sPauseMenuBgMaps 的 8 个元数据指针，紧随其后的是 GBA Thumb 函数表。 */
+    remap_data_range(0x5254A0, 0x5254C0);
+    /* sMenuCursorPalette 指向菜单 OBJ 的调色板资源，包含手指和页面标题。 */
+    remap_data_range(0x5254FC, 0x525500);
+    /* Skull Archer 三种射击模式指向 ROM 中的帧号和高度序列。 */
+    remap_data_range(0x528614, 0x528620);
 }
 #endif

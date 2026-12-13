@@ -95,8 +95,7 @@ void BestiaryMenu_UpdateDetailScreen(struct EwramData_EntityData *entity)
  * @brief 4CA18 | Spawn the object of template cursor (of menu) at
  * (0x40, 0x58) plus the template offset: reset the cursor entityData[18],
  * allocate an entity with EntityUpdateNothing, copy hp, updateFunc and
- * the template index, then call the template's createFunc. Non-void in
- * the original (returns through r1) but no value is returned.
+ * the template index, then call the template's createFunc. Returns whether allocation succeeded.
  */
 s32 BestiaryMenu_SpawnEnemyPreview(struct EwramData_EntityData *menu)
 {
@@ -111,9 +110,9 @@ s32 BestiaryMenu_SpawnEnemyPreview(struct EwramData_EntityData *menu)
     Sprite_Free(entity, 1);
     Hit_Disable(entity);
     entity = Entity_CreateObject(EntityUpdateNothing);
-    EntityGetSlot(entity);
     if (entity != NULL)
     {
+        EntityGetSlot(entity);
         entity->hp = template->hp;
         entity->updateFunc = template->updateFunc;
         entity->enemyId = index;
@@ -123,6 +122,7 @@ s32 BestiaryMenu_SpawnEnemyPreview(struct EwramData_EntityData *menu)
         entity->posY.part16.integer += template->previewOffsetY;
         template->createFunc(entity);
     }
+    return entity != NULL;
 }
 
 /**
@@ -466,7 +466,7 @@ void BestiaryMenu_PrintDrops(struct EwramData_EntityData *menu)
     Text8_ClearRegion();
     if (template->dropItem0 == 0)
         text = 0x34F;
-    else if (player->enemyDropFlags[0][index >> 5] & (1 << (index & 0x1F)))
+    else if (player->enemyDropFlags[0][index >> 5] & (1u << (index & 0x1F)))
         text = sItemNameTextIds[template->dropItem0 - 1];
     else
         text = 10;
@@ -476,7 +476,7 @@ void BestiaryMenu_PrintDrops(struct EwramData_EntityData *menu)
     Text8_SetPixelCursor(0x80, 9);
     if (template->dropItem1 == 0)
         text = 0x34F;
-    else if (player->enemyDropFlags[1][index >> 5] & (1 << (index & 0x1F)))
+    else if (player->enemyDropFlags[1][index >> 5] & (1u << (index & 0x1F)))
         text = sItemNameTextIds[template->dropItem1 - 1];
     else
         text = 10;
@@ -494,7 +494,7 @@ void BestiaryMenu_DrawDetailTitle(struct EwramData_EntityData *page)
     s32 id;
     const struct EntityTemplate *entry;
     s32 mode;
-    u8 total;
+    u8 total = 0;
     s32 text;
     s32 width;
     s32 col;
@@ -537,6 +537,8 @@ void BestiaryMenu_DrawDetailTitle(struct EwramData_EntityData *page)
             col = 8;
             row = 0xA;
             break;
+        default:
+            return;
         }
         HudMap_WriteTilesWide(2, 0xC, (u16)((row * 16 - 0x3000 + col) | 0x1300), 1);
     }
@@ -616,7 +618,7 @@ s32 BestiaryMenu_DrawDescription(s32 id, s32 mode)
 static inline s32 IsSeen(s32 id)
 {
     s32 result = 0;
-    if (gEwramData->playerStatus.enemyDefeatedFlags[id >> 5] & (1 << (id & 0x1F)))
+    if (gEwramData->playerStatus.enemyDefeatedFlags[id >> 5] & (1u << (id & 0x1F)))
         result = 1;
     return result;
 }
@@ -683,8 +685,7 @@ void BestiaryMenu_DrawList(struct EwramData_EntityData *page)
             s32 text;
             s32 num;
 
-            if ((SoulInventory_GetSoulTotal(entry->soulType, entry->soulIndex - 1) != 0 && entry->soulIndex != 0)
-                || entry->soulIndex == 0)
+            if (entry->soulIndex == 0 || SoulInventory_GetSoulTotal(entry->soulType, entry->soulIndex - 1) != 0)
                 Text_SetForegroundColor(15);
             else
                 Text_SetForegroundColor(14);
@@ -798,7 +799,7 @@ void BestiaryMenu_DrawList(struct EwramData_EntityData *page)
 s32 Bestiary_IsEnemyDefeated(s32 id)
 {
     s32 result = 0;
-    if (gEwramData->playerStatus.enemyDefeatedFlags[id >> 5] & (1 << (id & 0x1F)))
+    if (gEwramData->playerStatus.enemyDefeatedFlags[id >> 5] & (1u << (id & 0x1F)))
         result = 1;
     return result;
 }

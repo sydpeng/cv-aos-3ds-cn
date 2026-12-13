@@ -74,30 +74,18 @@ void __Obj_InstallCallbacks_from_thumb(void) {
  * 等待 VBlank：原 GBA 每帧等待垂直消隐同步。
  * 原生构建中改为：扫描输入 + 渲染一帧 + 显示（citro2d 帧同步提供 60Hz 节奏）。
  */
+#ifdef AOS_3DS
+extern void frame_mark(void);
+#else
+#define frame_mark() ((void)0)
+#endif
+
 void VBlankIntrWait(void) {
     update_input();
     debug_dump_check();  /* L+R+A 一键取证 */
+    frame_mark();
     ppu_render();
+    frame_mark();
     display_frame();
 
-    /* 调试：每 60 帧打印一次，含帧缓冲统计和瓦片/调色板内容 */
-    static int d = 0;
-    if ((d % 60) == 0 && d < 600) {
-        u32 *fb = ppu_get_framebuffer();
-        u32 nonblack = 0;
-        u32 center = 0;
-        for (int i = 0; i < 240 * 160; i++)
-            if ((fb[i] & 0x00FFFFFF) != 0) nonblack++;
-        center = fb[80 * 240 + 120];
-        u16 *map = (u16 *)(gVram + 0xE000);  /* BG0 tilemap (screenBase=28) */
-        u16 *pal = (u16 *)gPalram;
-        printf("VBlank %d dispcnt=%04x bg0cnt=%04x bg2cnt=%04x 非黑=%d 中心=%08x\n", d,
-               *(volatile u16 *)(gRegBase + 0x000),
-               *(volatile u16 *)(gRegBase + 0x008),
-               *(volatile u16 *)(gRegBase + 0x00C),
-               nonblack, center);
-        printf("  map=%04x %04x %04x %04x pal=%04x %04x %04x %04x\n",
-               map[0], map[1], map[2], map[3], pal[0], pal[1], pal[2], pal[3]);
-    }
-    d++;
 }

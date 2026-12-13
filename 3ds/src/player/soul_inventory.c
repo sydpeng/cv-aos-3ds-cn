@@ -11,6 +11,12 @@
 #include "structs/ewram.h"
 #include "structs/main.h"
 
+static int SoulIndexValid(s32 type, s32 index)
+{
+    static const u8 counts[] = {55, 24, 35, 6};
+    return (u32)type < 4 && (u32)index < counts[type];
+}
+
 /**
  * @brief 32444 | Get the total for the specified soul in group 1 (checks soulIndex + 1, what does this do?)
  * 
@@ -254,6 +260,9 @@ void SoulInventory_AddAmountToGroupTotal(u8 soulGroupOffset, s32 soulType, s32 s
  */
 u8 SoulInventory_GetSoulTotal(s32 soulType, s32 soulIndex)
 {
+    if (!SoulIndexValid(soulType, soulIndex))
+        return 0;
+
     struct PlayerStatus *status;
     u8 soulFirstGroupAmount;
     u8 soulSecondGroupAmount;
@@ -318,7 +327,7 @@ u8 SoulInventory_GetSoulTotal(s32 soulType, s32 soulIndex)
             break;
 
         case 3:
-            soulInventorySecondGroup = status->abilitySoulInventory;
+            /* Ability souls only have a first group. */
             break;
     }
 
@@ -351,6 +360,9 @@ u8 SoulInventory_GetSoulTotal(s32 soulType, s32 soulIndex)
  */
 void SoulInventory_AddAmountToSoulTotal(s32 soulType, s32 soulIndex, s32 additionalSoulAmount)
 {
+    if (!SoulIndexValid(soulType, soulIndex))
+        return;
+
     struct PlayerStatus *status;
     u32 soulInventorySecondGroupAmount;
     u32 soulSecondGroupAmount;
@@ -374,7 +386,7 @@ void SoulInventory_AddAmountToSoulTotal(s32 soulType, s32 soulIndex, s32 additio
             break;
 
         case 3:
-            soulInventorySecondGroup = status->abilitySoulInventory;
+            /* Ability souls only have a first group. */
             break;
     }
 

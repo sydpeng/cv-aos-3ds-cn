@@ -1149,8 +1149,7 @@ struct GameState {
     /* 0x0033C */ u32 gameFlags[2]; // start of the 256-bit flag array of GameFlag_Set/_Clear/_TestAndSet (continues into gameFlagsTail)
     /* 0x00344 */ u32 gameFlagsTail[6]; // flag words 2..7, indexed directly by FloorSwitchGateCreate
     /* 0x0035C */ u8 pad_35C[0x360 - 0x35C];
-    /* 0x00360 */ u32 collectedPickupFlags[1]; // room pickup bits; original one-element declaration retained
-    /* 0x00364 */ u8 pad_364[0x378 - 0x364];
+    /* 0x00360 */ u32 collectedPickupFlags[6]; // room pickup bits, indexed by spawnParam0
     /* 0x00378 */ u32 activatedWarpFlags[1]; // warp-table indices; selection uses bits 0..7
     /* 0x0037C */ u16 shownAreaNameFlags; // banners already shown, including area-name overrides 12..15
     /* 0x0037E */ u16 bossEventFlags; // defeated bosses BOSS_DEFEATED_* (constants/game_state_flags.h); gates doors, respawns, music and scenes
@@ -1353,8 +1352,7 @@ struct PlayerStatus {
     /* 0x13290 */ u32 currentGold;
     /* 0x13294 */ u8 itemInventory[0x20];
     /* 0x132B4 */ u8 weaponInventory[0x3B];
-    /* 0x132EF */ u8 armorInventory[0x19];
-    /* 0x13308 */ u8 accessoryInventory[0x14];
+    /* 0x132EF */ u8 armorInventory[0x2D]; // armor 0..24, accessories 25..44
     /* 0x1331C */ u8 redSoulInventory[2][0x1C];
     /* 0x13354 */ u8 blueSoulInventory[2][0xD];
     /* 0x1336E */ u8 yellowSoulInventory[2][0x12];

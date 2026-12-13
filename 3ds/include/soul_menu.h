@@ -21,6 +21,7 @@ extern void MenuSlotIcons_Delete(void);
 extern void MenuSlotIcon_SetHidden(u8 value, s32 index);
 extern s32 CursorSprite_Create(struct EwramData_EntityData *entity, u16 palette);
 extern void SoulList_Insert(s32 kind, s32 soul);
+extern void SoulList_WriteValue(s32 kind, s32 value);
 
 extern void MenuPageTitle_Create(struct EwramData_EntityData *title, s32 frame);
 extern void MenuItemIcon_SetHidden(u8 value);

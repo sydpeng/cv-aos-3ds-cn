@@ -320,6 +320,8 @@ void EquipmentMenu_DrawList(struct PlayerStatus *stats, struct EwramData_EntityD
         owned = stats->armorInventory;
         equipped = stats->accessoryList;
         break;
+    default:
+        return;
     }
     if (page->ext.menuList.top == 0)
     {
@@ -484,6 +486,8 @@ void EquipmentMenu_CountList(struct PlayerStatus *stats, struct EwramData_Entity
         owned = stats->armorInventory;
         equipped = stats->accessoryList;
         break;
+    default:
+        return;
     }
     if (page->ext.menuList.top == 0)
         row = 1;

@@ -19,6 +19,11 @@
 #include "data/data_4F0B18.h"
 #include "constants/game_flags.h"
 
+_Static_assert(sizeof(struct PlayerStatus) == 0x190, "Save player block size");
+_Static_assert(sizeof(struct SaveHeader) == 0x20, "Save summary size");
+_Static_assert(__builtin_offsetof(struct GameState, mapCells) -
+               __builtin_offsetof(struct GameState, playerName) == 0x20, "Save summary layout");
+
 static inline void SaveData_StoreHeaderSummary(struct GameState *gameState)
 {
     gameState->saveGold = gEwramData->playerStatus.currentGold;
@@ -32,13 +37,17 @@ static inline void SaveData_StoreHeaderSummary(struct GameState *gameState)
  * first failing address (0 = OK). */
 static inline u32 SaveData_SaveSlotToSram_inline(s32 saveSlot)
 {
-    struct EwramData *ew = gEwramData;
+    if ((u32)saveSlot >= 6)
+        return 1;
+
     void *sramSaveSlot;
     u32 error_addr;
 
     sramSaveSlot = SRAM_BASE + 0x10 + saveSlot * 0x47C;
     SramLockSaveSlot(saveSlot);
-    error_addr = WriteAndVerifySramFast(&gEwramData->playerStatus, sramSaveSlot, 0x190);
+    // Byte 0 of slot zero holds the lock bits, not transient player input.
+    u32 skip = saveSlot == 0;
+    error_addr = WriteAndVerifySramFast((u8 *)&gEwramData->playerStatus + skip, sramSaveSlot + skip, 0x190 - skip);
     if (error_addr == 0)
     {
         error_addr = WriteAndVerifySramFast(&gEwramData->gameState.playerName, sramSaveSlot + 0x190, 0x20);
@@ -47,12 +56,16 @@ static inline u32 SaveData_SaveSlotToSram_inline(s32 saveSlot)
             error_addr = WriteAndVerifySramFast(&gEwramData->gameState.mapCells, sramSaveSlot + 0x190 + 0x20, 0x2CC);
         }
     }
-    SramUnlockSaveSlot(saveSlot);
+    if (SramUnlockSaveSlot(saveSlot) && !error_addr)
+        error_addr = 1;
     return error_addr;
 }
 
 static inline s32 SaveData_ClearSlotInSram_inline(s32 saveSlot)
 {
+    if ((u32)saveSlot >= 6)
+        return 1;
+
     u32 error_addr;
     void *zeroBuf;
     void *sramSaveSlot;
@@ -61,13 +74,18 @@ static inline s32 SaveData_ClearSlotInSram_inline(s32 saveSlot)
     DMA_FILL_32(3, 0, zeroBuf, 0x47C);
     sramSaveSlot = SRAM_BASE + 0x10 + saveSlot * 0x47C;
     SramLockSaveSlot(saveSlot);
-    error_addr = WriteAndVerifySramFast(zeroBuf, sramSaveSlot, 0x47C);
-    SramUnlockSaveSlot(saveSlot);
+    u32 skip = saveSlot == 0;
+    error_addr = WriteAndVerifySramFast(zeroBuf, sramSaveSlot + skip, 0x47C - skip);
+    if (SramUnlockSaveSlot(saveSlot) && !error_addr)
+        error_addr = 1;
     return error_addr;
 }
 
 static inline s32 SaveSlot_ReadHeader(s32 saveSlot, s32 bufferIndex)
 {
+    if ((u32)saveSlot >= 6 || (u32)bufferIndex >= 2)
+        return 0;
+
     s32 saveValid;
     s32 sramSaveSlotOffset;
 
@@ -96,10 +114,9 @@ static inline s32 SaveSlot_ReadHeader(s32 saveSlot, s32 bufferIndex)
  */
 s32 SaveData_LoadSlotFromSram(s32 saveSlot)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    struct EwramData *ew = gEwramData;
+    if ((u32)saveSlot >= 6)
+        return 0;
+
     s32 saveValid;
     void *sramSaveSlot;
 
@@ -111,6 +128,7 @@ s32 SaveData_LoadSlotFromSram(s32 saveSlot)
         if (saveValid)
         {
             gReadSramFast(sramSaveSlot, &gEwramData->playerStatus, 0x190);
+            gEwramData->playerStatus.inputOverrides = 0;
             gReadSramFast(sramSaveSlot + 0x190, &gEwramData->gameState.playerName, 0x20);
             gReadSramFast(sramSaveSlot + 0x190 + 0x20, &gEwramData->gameState.mapCells, 0x2CC);
 
@@ -134,9 +152,6 @@ const u32 sFlagsClearedAfterEnding[] = {
  */
 s32 SaveData_ResaveSlotAfterEnding(s32 saveSlot, s32 fullClear)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     struct SaveHeader *header;
     struct GameState *gameState;
     s32 inGameTimerBackup;
@@ -192,9 +207,6 @@ s32 SaveData_ResaveSlotAfterEnding(s32 saveSlot, s32 fullClear)
  */
 s32 SaveData_DeleteSlot(s32 saveSlot)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     s32 newSource;
     s32 otherSlot;
     u32 error_addr;
@@ -303,20 +315,20 @@ s32 SaveData_DeleteSlot(s32 saveSlot)
  */
 s32 SaveData_CopySlot(s32 srcSaveSlot, s32 dstSaveSlot)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     s32 saveSlot;
     struct SaveHeader *header;
     u32 valid;
     s32 hasBackup;
     u32 error_addr;
 
-    SaveData_DeleteSlot(dstSaveSlot);
-    SaveData_LoadSlotFromSram(srcSaveSlot);
+    if ((u32)srcSaveSlot >= 6 || (u32)dstSaveSlot >= 6 || srcSaveSlot == dstSaveSlot ||
+        !SaveSlot_ReadHeader(srcSaveSlot, 0) || !gEwramData->saveHeaders[0].playTime ||
+        SaveData_DeleteSlot(dstSaveSlot) || !SaveData_LoadSlotFromSram(srcSaveSlot))
+        return 1;
     SaveLink_SetSlot(1, dstSaveSlot + 1);
 
-    SaveData_SaveSlotToSram_inline(srcSaveSlot);
+    if (SaveData_SaveSlotToSram_inline(srcSaveSlot))
+        return 1;
     saveSlot = srcSaveSlot + 1;
     header = &gEwramData->saveHeaders[0];
     valid = SaveSlot_ReadHeader(saveSlot, 0);
@@ -325,7 +337,8 @@ s32 SaveData_CopySlot(s32 srcSaveSlot, s32 dstSaveSlot)
     {
         SaveData_LoadSlotFromSram(srcSaveSlot + 1);
         SaveLink_SetSlot(1, dstSaveSlot + 1);
-        SaveData_SaveSlotToSram_inline(srcSaveSlot + 1);
+        if (SaveData_SaveSlotToSram_inline(srcSaveSlot + 1))
+            return 1;
     }
 
     SaveData_LoadSlotFromSram(srcSaveSlot);
@@ -341,9 +354,6 @@ s32 SaveData_CopySlot(s32 srcSaveSlot, s32 dstSaveSlot)
  */
 s32 SaveData_RemoveSoulInSlot(s32 saveSlot, s32 soulGroupOffset, s32 soulType, s32 soulIndex)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     struct SaveHeader *header;
     u32 valid;
     s32 used;
@@ -368,9 +378,6 @@ s32 SaveData_RemoveSoulInSlot(s32 saveSlot, s32 soulGroupOffset, s32 soulType, s
  */
 s32 SaveData_GiveAwaySoul(s32 saveSlot, s32 soulType, s32 soulId)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     struct GameState *gameState;
     struct SaveHeader *slotData;
     struct EwramData **ewramAddress;
@@ -379,7 +386,7 @@ s32 SaveData_GiveAwaySoul(s32 saveSlot, s32 soulType, s32 soulId)
     s32 slot;
     s32 linkedSlot;
     struct SaveHeader *metadata;
-    s32 undefinedResult;
+    u32 visited = 0;
     s32 occupied;
 
     gameState = &gEwramData->gameState;
@@ -395,7 +402,9 @@ s32 SaveData_GiveAwaySoul(s32 saveSlot, s32 soulType, s32 soulId)
     while(TRUE)
     {
         ewramAddress = &gEwramData;
-        SaveSlot_ReadHeader(saveSlot - 1, 0);
+        if (!SaveSlot_ReadHeader(saveSlot - 1, 0) || (visited & (1u << saveSlot)))
+            return 1;
+        visited |= 1u << saveSlot;
         metadata = &(*ewramAddress)->saveHeaders[0];
         if (metadata->sourceSlotLink == 0)
             break;
@@ -406,7 +415,9 @@ s32 SaveData_GiveAwaySoul(s32 saveSlot, s32 soulType, s32 soulId)
     SaveData_LoadSlotFromSram(saveSlot);
     SoulInventory_AddAmountToGroupTotal(0, soulType, soulId, -1);
     SoulInventory_UnequipIfUnowned(soulType, soulId);
-    SaveData_SaveSlotToSram_inline(saveSlot);
+    errorAddress = SaveData_SaveSlotToSram_inline(saveSlot);
+    if (errorAddress)
+        return errorAddress;
     SaveData_RemoveSoulInSlot(saveSlot + 1, 0, soulType, soulId);
     
     for(slot = 0; slot < 6; slot += 2)
@@ -434,8 +445,7 @@ s32 SaveData_GiveAwaySoul(s32 saveSlot, s32 soulType, s32 soulId)
         }
     }
 
-    // The original returns an undefined value on this path; preserve it for matching.
-    return undefinedResult;
+    return 0;
 }
 
 /**
@@ -504,13 +514,10 @@ void Game_ResetProgressForNewGame(void)
 
 /**
  * @brief Unreferenced: set the start position, start the play timer and save
- * the current slot (no return value).
+ * the current slot and return the write status.
  */
 s32 SaveData_CreateNewGameSlot(void)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     struct GameState *gameState;
 
     gameState = &gEwramData->gameState;
@@ -518,8 +525,7 @@ s32 SaveData_CreateNewGameSlot(void)
     gameState->inGameTimer = 1;
     gameState->saveMapCompletionTenths = 0;
     gameState->saveLevel = 1;
-    SaveData_SaveSlotToSram_inline(gameState->currentSaveSlot);
-    // BUG: no return value
+    return SaveData_SaveSlotToSram_inline(gameState->currentSaveSlot);
 }
 
 /**
@@ -528,9 +534,6 @@ s32 SaveData_CreateNewGameSlot(void)
  */
 void SaveData_UpdateSlotSummary(struct GameState *gameState)
 {
-#ifdef AOS_3DS
-    return;
-#endif
     /* Same code as SaveData_StoreHeaderSummary. */
     gameState->saveGold = gEwramData->playerStatus.currentGold;
     gameState->saveLevel = gEwramData->playerStatus.currentLevel;
@@ -547,27 +550,7 @@ void SaveData_UpdateSlotSummary(struct GameState *gameState)
  */
 u32 SaveData_SaveSlotToSram(s32 saveSlot)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    struct EwramData *ew = gEwramData;
-    // todo: SaveData_SaveSlotToSram is the same as SaveData_SaveSlotToSram_inline
-    void *sramSaveSlot;
-    u32 error_addr;
-
-    sramSaveSlot = SRAM_BASE + 0x10 + saveSlot * 0x47C;
-    SramLockSaveSlot(saveSlot);
-    error_addr = WriteAndVerifySramFast(&gEwramData->playerStatus, sramSaveSlot, 0x190);
-    if (error_addr == 0)
-    {
-        error_addr = WriteAndVerifySramFast(&gEwramData->gameState.playerName, sramSaveSlot + 0x190, 0x20);
-        if (error_addr == 0)
-        {
-            error_addr = WriteAndVerifySramFast(&gEwramData->gameState.mapCells, sramSaveSlot + 0x190 + 0x20, 0x2CC);
-        }
-    }
-    SramUnlockSaveSlot(saveSlot);
-    return error_addr;
+    return SaveData_SaveSlotToSram_inline(saveSlot);
 }
 
 /**
@@ -578,21 +561,7 @@ u32 SaveData_SaveSlotToSram(s32 saveSlot)
  */
 s32 SaveData_ClearSlotInSram(s32 saveSlot)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    // todo: SaveData_ClearSlotInSram is the same as SaveData_ClearSlotInSram_inline
-    u32 error_addr;
-    void *zeroBuf;
-    void *sramSaveSlot;
-
-    zeroBuf = gEwramData->sharedScratchBuffer;
-    DMA_FILL_32(3, 0, zeroBuf, 0x47C);
-    sramSaveSlot = SRAM_BASE + 0x10 + saveSlot * 0x47C;
-    SramLockSaveSlot(saveSlot);
-    error_addr = WriteAndVerifySramFast(zeroBuf, sramSaveSlot, 0x47C);
-    SramUnlockSaveSlot(saveSlot);
-    return error_addr;
+    return SaveData_ClearSlotInSram_inline(saveSlot);
 }
 
 /**
@@ -605,29 +574,7 @@ s32 SaveData_ClearSlotInSram(s32 saveSlot)
  */
 s32 SaveData_ReadSlotHeader(s32 saveSlot, s32 bufferIndex)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    struct EwramData *ew = gEwramData;
-    // todo: SaveData_ReadSlotHeader is the same as SaveSlot_ReadHeader
-    s32 saveValid;
-    s32 sramSaveSlotOffset;
-
-    saveValid = SramCheckInitialized();
-    if (saveValid)
-    {
-        sramSaveSlotOffset = (saveSlot * 0x47C);
-        saveValid = SramCheckSaveSlotUnlocked(saveSlot);
-        if (saveValid)
-        {
-            gReadSramFast(SRAM_BASE + 0x10 + 0x190 + sramSaveSlotOffset, &gEwramData->saveHeaders[bufferIndex], sizeof(gEwramData->saveHeaders[bufferIndex]));
-        }
-        else
-        {
-            DMA_FILL_32(3, 0, &gEwramData->saveHeaders[bufferIndex], sizeof(gEwramData->saveHeaders[bufferIndex]));
-        }
-    }
-    return saveValid;
+    return SaveSlot_ReadHeader(saveSlot, bufferIndex);
 }
 
 /**
@@ -636,17 +583,14 @@ s32 SaveData_ReadSlotHeader(s32 saveSlot, s32 bufferIndex)
  */
 u32 SaveData_SaveSystemFlags(void)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    struct EwramData *ew = gEwramData;
     u32 error_addr;
     void *dst;
 
     dst = SRAM_BASE + 0x10 + 0x47C * 6 + 0;
     SramLockSaveSlot(6);
     error_addr = WriteAndVerifySramFast(&gEwramData->gameState, dst, 4);
-    SramUnlockSaveSlot(6);
+    if (SramUnlockSaveSlot(6) && !error_addr)
+        error_addr = 1;
     return error_addr;
 }
 
@@ -656,10 +600,6 @@ u32 SaveData_SaveSystemFlags(void)
  */
 u32 SaveData_LoadSystemFlags(void)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    struct EwramData *ew = gEwramData;
     s32 saveValid;
     void *sramAddr;
 
@@ -681,9 +621,6 @@ u32 SaveData_LoadSystemFlags(void)
  */
 s32 SaveSummary_GetLinkedSlot(struct SaveHeader *header)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     return header->sourceSlotLink;
 }
 
@@ -693,9 +630,6 @@ s32 SaveSummary_GetLinkedSlot(struct SaveHeader *header)
  */
 s32 SaveData_RecordFullClear(void)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     s32 resaveError;
     u32 error_addr;
 
@@ -703,7 +637,8 @@ s32 SaveData_RecordFullClear(void)
 
     SramLockSaveSlot(6);
     error_addr = WriteAndVerifySramFast(&gEwramData->gameState.systemFlags, SRAM_BASE + 0x10 + 0x47C * 6 + 0, sizeof(gEwramData->gameState.systemFlags));
-    SramUnlockSaveSlot(6);
+    if (SramUnlockSaveSlot(6) && !error_addr)
+        error_addr = 1;
     if (error_addr != 0)
     {
         return 0;
@@ -714,7 +649,7 @@ s32 SaveData_RecordFullClear(void)
     {
         return 0;
     }
-    // BUG: no return value?
+    return 1;
 }
 
 /**
@@ -724,9 +659,6 @@ s32 SaveData_RecordFullClear(void)
  */
 s32 SaveData_IsSlotUsed(s32 saveSlot, s32 headerIndex)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     struct SaveHeader *header;
     u32 saveValid;
     s32 sramSaveSlotOffset;
@@ -762,17 +694,14 @@ s32 SaveData_IsSlotUsed(s32 saveSlot, s32 headerIndex)
  */
 u32 SaveData_SaveLanguage(void)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    struct EwramData *ew = gEwramData;
     u32 error_addr;
     void *sramLanguageOffset;
 
     sramLanguageOffset = SRAM_BASE + 0x10 + 0x47C * 6 + 4;
     SramLockSaveSlot(6);
     error_addr = WriteAndVerifySramFast(&gEwramData->gameState.language, sramLanguageOffset, sizeof(gEwramData->gameState.language));
-    SramUnlockSaveSlot(6);
+    if (SramUnlockSaveSlot(6) && !error_addr)
+        error_addr = 1;
     return error_addr;
 }
 
@@ -783,10 +712,6 @@ u32 SaveData_SaveLanguage(void)
  */
 s32 SaveData_LoadLanguage(void)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
-    struct EwramData *ew = gEwramData;
     s32 saveValid;
     void *sramLanguageOffset;
 

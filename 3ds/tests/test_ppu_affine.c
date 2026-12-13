@@ -51,6 +51,12 @@ static void pixel(const char *name, int x, int y, unsigned index) {
 }
 
 int main(void) {
+    if (BgVramOffset(gVram + 0xE800) != 0xE800 ||
+        BgVramAdvance(0xE83E, 2, 0x3F) != 0xE800 ||
+        BgVramAdvance(0xEFDA, 64, 0x7C0) != 0xE81A) {
+        fprintf(stderr, "BG scroll commands must wrap within their screen block\n");
+        return 1;
+    }
     if (BG_SCREEN_ADDR_INT(28) != (uintptr_t)(gVram + 0xe000) ||
         VRAM_OBJ_ADDR != (uintptr_t)(gVram + 0x10000)) {
         fprintf(stderr, "HUD and sprite transfers must target the port VRAM buffer\n");
@@ -71,7 +77,57 @@ int main(void) {
     const u32 original = 0x081AA53C;
     for (unsigned i = 0; i < sizeof(weaponOffsets) / sizeof(*weaponOffsets); ++i)
         memcpy(gRom + weaponOffsets[i], &original, sizeof(original));
+    /* 真机装备页崩溃时的第二个子页指针，后面的回调表必须保持原样。 */
+    u32 equipmentMap = 0x0815E8B0, callback = 0x08048D85;
+    memcpy(gRom + 0x5254A8, &equipmentMap, 4);
+    memcpy(gRom + 0x5254C0, &callback, 4);
+    u32 cursorPalette = 0x0820C2C0, adjacent = 0x082052D8;
+    memcpy(gRom + 0x5254FC, &cursorPalette, 4);
+    memcpy(gRom + 0x525500, &adjacent, 4);
+    /* profile8 真机转储 15：第 4 号粒子的内嵌动画指针仍是 0x0852513C。 */
+    const u32 scripts[] = {0x0852513C, 0x08525150, 0x08525160, 0x08525170, 0x08525194};
+    const u32 flash = 0x085251F0, templates[] = {0x085251F8, 0x085253C0};
+    const u32 inlineFrames[] = {0x00010004, 0x00000349, 0x08001234};
+    memcpy(gRom + 0x52513C, inlineFrames, sizeof(inlineFrames));
+    for (unsigned i = 0; i < 5; ++i)
+        memcpy(gRom + 0x5251CC + 8 * i, &scripts[i], 4);
+    memcpy(gRom + 0x5251F4, &flash, 4);
+    memcpy(gRom + 0x525498, templates, sizeof(templates));
+    const u32 archer[] = {0x081193A0, 0x081193A0, 0x081193A8};
+    memcpy(gRom + 0x528610, &original, 4);
+    memcpy(gRom + 0x528614, archer, sizeof(archer));
+    memcpy(gRom + 0x528620, &original, 4);
     remap_rom_pointers();
+    u32 mapped;
+    for (unsigned i = 0; i < 3; ++i) {
+        memcpy(&mapped, gRom + 0x528614 + i * 4, 4);
+        if (mapped != (u32)(uintptr_t)(gRom + (archer[i] - 0x08000000u))) {
+            fprintf(stderr, "Skull Archer pattern %u: %08x\n", i, mapped);
+            return 1;
+        }
+    }
+    if (memcmp(gRom + 0x528610, &original, 4) ||
+        memcmp(gRom + 0x528620, &original, 4)) return 1;
+    for (unsigned i = 0; i < 5; ++i) {
+        memcpy(&mapped, gRom + 0x5251CC + 8 * i, 4);
+        if (mapped != (u32)(uintptr_t)(gRom + (scripts[i] - 0x08000000u))) {
+            fprintf(stderr, "particle %u: unmapped script %08x\n", i + 4, mapped);
+            return 1;
+        }
+    }
+    if (memcmp(gRom + 0x52513C, inlineFrames, sizeof(inlineFrames))) return 1;
+    memcpy(&mapped, gRom + 0x5251F4, 4);
+    if (mapped != (u32)(uintptr_t)(gRom + 0x5251F0)) return 1;
+    for (unsigned i = 0; i < 2; ++i) {
+        memcpy(&mapped, gRom + 0x525498 + 4 * i, 4);
+        if (mapped != (u32)(uintptr_t)(gRom + (templates[i] - 0x08000000u))) return 1;
+    }
+    memcpy(&mapped, gRom + 0x5254FC, 4);
+    if (mapped != (u32)(uintptr_t)(gRom + 0x20C2C0) ||
+        memcmp(gRom + 0x525500, &adjacent, 4)) return 1;
+    memcpy(&mapped, gRom + 0x5254A8, 4);
+    if (mapped != (u32)(uintptr_t)(gRom + 0x15E8B0) ||
+        memcmp(gRom + 0x5254C0, &callback, 4)) return 1;
     for (unsigned i = 0; i < sizeof(weaponOffsets) / sizeof(*weaponOffsets); ++i) {
         u32 actual;
         memcpy(&actual, gRom + weaponOffsets[i], sizeof(actual));
@@ -183,6 +239,106 @@ int main(void) {
     reg16(0x52, 0x0808);
     ppu_render();
     pixel("BG2 blended with backdrop", 3, 0, 7);
+
+    setup(2, 0, 0);
+    reg16(0, 0x0300); /* Mode 0，BG0 在 BG1 上面 */
+    reg16(8, 8 << 8);
+    reg16(10, (9 << 8) | 1);
+    gVram[0] = 0x02;
+    gVram[0x4800] = 1;
+    gVram[32] = 0x44;
+    ppu_render();
+    pixel("opaque BG0", 0, 0, 2);
+    pixel("transparent BG0", 1, 0, 4);
+    reg16(0x50, 0x0241);
+    reg16(0x52, 0x0808);
+    ppu_render();
+    pixel("BG0 over BG1 alpha", 0, 0, 3);
+    reg16(0x50, 0);
+    gPalram[4] = 7;
+    ppu_render();
+    pixel("palette refresh after alpha", 0, 0, 7);
+
+    memset(gOam, 0, sizeof(gOam));
+    for (int i = 1; i < 128; i++) gOam[i * 8 + 1] = 2;
+    gOam[1] = 4; /* 半透明 OBJ */
+    memset(gVram + 0x10000, 0x11, 4);
+    gPalram[514] = 12;
+    gPalram[0] = 2;
+    gVram[1] = gVram[33] = 0;
+    reg16(0, 0x1300);
+    reg16(0x50, 0x0E40);
+    ppu_render();
+    pixel("OBJ over excluded BG0", 0, 0, 12);
+    pixel("OBJ over BG1", 1, 0, 8);
+    pixel("OBJ over excluded backdrop", 2, 0, 12);
+    reg16(0x50, 0x2040);
+    ppu_render();
+    pixel("OBJ over backdrop", 2, 0, 7);
+
+    /* 房间名横条只在 WIN0 内变暗，半透明 OBJ 取未变暗的 BG1。 */
+    gVram[5] = gVram[37] = 0; /* 第二行 x=2 露出底色 */
+    reg16(0, 0x3300);
+    reg16(0x40, 240);
+    reg16(0x44, 1);
+    reg16(0x48, 0x3F);
+    reg16(0x4A, 0x1F);
+    reg16(0x50, 0x02FE);
+    reg16(0x54, 8);
+    ppu_render();
+    pixel("semi uses raw BG1", 1, 0, 8);
+    pixel("OBJ fade without second target", 0, 0, 6);
+    pixel("backdrop outside strip", 2, 1, 2);
+
+    reg16(0, 0x1000);
+    reg16(0x50, 0);
+    gOam[1] = 0;
+    gOam[2] = 0xFC;
+    gOam[3] = 0x71; /* x=-4，16x16，水平和垂直翻转 */
+    gVram[0x10000 + 33 * 32 + 7 * 4 + 1] = 0x10;
+    ppu_render();
+    pixel("flipped clipped OBJ", 0, 0, 12);
+    pixel("flipped transparent OBJ", 1, 0, 2);
+    pixel("flipped second tile", 11, 15, 12);
+
+    setup(2, 0, 0);
+    reg16(0, 0x6200);
+    reg16(10, 9 << 8);
+    memset(gVram, 0x44, 32);
+    reg16(0x40, 0x0306);
+    reg16(0x42, 0x0105);
+    reg16(0x44, 0x0002);
+    reg16(0x46, 0x0002);
+    reg16(0x48, 0x003F);
+    reg16(0x4A, 0x1F);
+    reg16(0x50, 0x00C2);
+    reg16(0x54, 8);
+    ppu_render();
+    pixel("outside windows", 0, 0, 4);
+    pixel("WIN1 hides BG1", 1, 0, 0);
+    pixel("WIN0 priority", 3, 0, 2);
+    pixel("WIN0 right edge", 6, 0, 4);
+    pixel("WIN0 vertical edge", 3, 2, 4);
+    reg16(0x40, 0xEC03);
+    ppu_render();
+    pixel("wrap left", 0, 0, 2);
+    pixel("wrap right", 239, 0, 2);
+    reg16(0, 0x0200);
+    for (int fade = 0; fade <= 17; ++fade) {
+        reg16(0x54, fade);
+        ppu_render();
+        pixel("dark ramp", 0, 0, 4 - 4 * (fade > 16 ? 16 : fade) / 16);
+        reg16(0x50, 0x0082);
+        ppu_render();
+        u32 level = fade > 16 ? 16 : fade;
+        u32 gb = 31 * level / 16;
+        u32 expected = 0xFF000000u | (gb << 19) | (gb << 11) | ((4 + 27 * level / 16) << 3);
+        if (ppu_get_framebuffer()[0] != expected) {
+            fprintf(stderr, "bright ramp failed at %d\n", fade);
+            failures++;
+        }
+        reg16(0x50, 0x00C2);
+    }
 
     if (failures) {
         fprintf(stderr, "%d pixel checks failed\n", failures);

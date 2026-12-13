@@ -26,6 +26,7 @@
 #include "red_soul_skills_shared.h"
 #include "data/data_0E0B68.h"
 #include "constants/songs.h"
+#include "constants/soul_types.h"
 
 extern s32 MenuGrid_MoveCursor(struct EwramData_EntityData *entity, u16 input);
 
@@ -493,8 +494,7 @@ void CursorSprite_Update(struct EwramData_EntityData *entity)
 
 /**
  * @brief 48D84 | Set up the soul/equipment menu screen for entity: reset
- * entityData[21] and [20], clear 0x2000 bytes at 0x3200 and 0x3300 (as
- * written in the original), reset the cursor state (count = 3, cursor =
+ * entityData[21] and [20], reset the cursor state (count = 3, cursor =
  * category), draw the headers, frames and the eight 10-tile rows, then the
  * lists and the equipped souls.
  */
@@ -506,8 +506,8 @@ void SoulMenu_Open(struct EwramData_EntityData *entity)
     EntityDelete(&gEwramData->entityData[21]);
     SoulTypeSelector_Update((struct SoulTypeIcons *)&gEwramData->entityData[21]);
     MenuPageTitle_Create(&gEwramData->entityData[20], 0x1F);
-    DMA_FILL_32(3, 0, 0x3200, 0x2000);
-    DMA_FILL_32(3, 0, 0x3300, 0x2000);
+    /* 0x3200 和 0x3300 是带调色板位的瓦片编号。下方 Text12_SetupTileRegion
+     * 会清理文字区域，不能把编号作为 DMA 目标地址。 */
     MenuPage_Reset(entity);
     entity->ext.menuPage.count = 3;
     entity->ext.menuPage.cursor = entity->ext.menuPage.category;
@@ -725,6 +725,8 @@ void SoulMenu_CountList(struct EwramData_EntityData *entity, s32 kind)
             max = 0x24;
             equipped = ewram->playerStatus.yellowSoulList;
             break;
+        default:
+            return;
     }
 
     if (entity->ext.menuPageList.bytes[2] == 0)
@@ -955,6 +957,8 @@ void SoulMenu_DrawList(struct EwramData_EntityData *page, s32 slot)
         textBase = 0x133;
         equipped = ew->playerStatus.yellowSoulList;
         break;
+    default:
+        return;
     }
     if (page->ext.menuList.top == 0)
     {
@@ -1124,6 +1128,8 @@ void SoulList_UpdateForEquip(struct SoulMenu *menu)
             hist = gEwramData->playerStatus.yellowSoulList;
             cur = equip->equippedYellowSoul;
             break;
+        default:
+            return;
     }
     for (i = 0; i < 4; i++)
     {
@@ -1159,6 +1165,17 @@ void SoulList_UpdateForEquip(struct SoulMenu *menu)
     }
 }
 
+static u8 *SoulMenu_EquippedSlot(struct PlayerStatus *player, s32 kind)
+{
+    switch (kind)
+    {
+        case SOUL_TYPE_RED: return &player->equippedRedSoul;
+        case SOUL_TYPE_BLUE: return &player->equippedBlueSoul;
+        case SOUL_TYPE_YELLOW: return &player->equippedYellowSoul;
+        default: return NULL;
+    }
+}
+
 /**
  * @brief Equip the selected soul (0 unequips) in the menu's red/blue/yellow
  * slot: refresh stats, stop the yellow soul when a soul was equipped, update
@@ -1173,21 +1190,10 @@ void SoulMenu_EquipSelected(struct SoulMenu *menu)
     u8 count;
 
     equip = &gEwramData->playerStatus;
-    switch (menu->type)
-    {
-        case 0:
-            slot = &gEwramData->playerStatus.equippedRedSoul;
-            type = 0;
-            break;
-        case 1:
-            slot = &gEwramData->playerStatus.equippedBlueSoul;
-            type = 1;
-            break;
-        case 2:
-            slot = &gEwramData->playerStatus.equippedYellowSoul;
-            type = 2;
-            break;
-    }
+    type = menu->type;
+    slot = SoulMenu_EquippedSlot(equip, type);
+    if (slot == NULL)
+        return;
     Player_RefreshEquipmentStats();
     if (*slot != 0)
     {
@@ -1252,7 +1258,7 @@ void SoulMenu_DrawEquippedSoulValue(struct SoulMenu *menu)
     HudMap_ClearTiles(1, 0x10, 4);
     HudMap_ClearTiles(1, 0x11, 4);
     HudMap_ClearTiles(1, 0x12, 4);
-    if (menu->cursor == 2)
+    if ((u32)menu->cursor > SOUL_TYPE_BLUE)
         return;
     switch (menu->cursor)
     {
@@ -1310,7 +1316,7 @@ void SoulMenu_DrawSelectedSoulValue(struct SoulMenu *menu)
     HudMap_ClearTiles(1, 0x12, 4);
     if (menu->cursor == 0)
         return;
-    if (menu->type == 2)
+    if ((u32)menu->type > SOUL_TYPE_BLUE)
         return;
     switch (menu->type)
     {
@@ -1357,8 +1363,9 @@ void SoulMenu_DrawStatPreview(struct SoulMenu *menu)
     s16 diff;
 
     stats = &gEwramData->playerState.currentATK;
-    slot = &gEwramData->playerStatus.equippedRedSoul;
-    slot += menu->type;
+    slot = SoulMenu_EquippedSlot(&gEwramData->playerStatus, menu->type);
+    if (slot == NULL)
+        return;
     saved = *slot;
     *slot = 0;
     for (i = 0; i < 6; i++)
@@ -1450,79 +1457,4 @@ void SoulMenu_ShowSelection(struct EwramData_EntityData *entity)
 {
     Menu_PrintSoulName(entity->ext.menuPage.category, entity->ext.menuPage.item);
     SoulMenu_DrawStatPreview((struct SoulMenu *)entity);
-}
-
-/**
- * @brief Insert soulIndex+1 once into the kind-selected four-entry list at its
- * first empty slot or slot three; preserve the incomplete kind guard and
- * dispatch.
- */
-void SoulList_Insert(s32 kind, s32 soul)
-{
-    struct PlayerStatus *player = &gEwramData->playerStatus;
-    u8 *list;
-    s32 i;
-
-    if (kind > 7)
-        return;
-
-    soul++;
-    switch (kind)
-    {
-        case 0:
-            list = player->redSoulList;
-            break;
-        case 1:
-            list = player->blueSoulList;
-            break;
-        case 2:
-            list = player->yellowSoulList;
-            break;
-    }
-    for (i = 0; i <= 3; i++)
-    {
-        if (list[i] == soul)
-            return;
-    }
-    for (i = 0; i <= 3; i++)
-    {
-        if (list[i] == 0xFF)
-        {
-            list[i] = soul;
-            break;
-        }
-    }
-    if (i == 4)
-        list[3] = soul;
-}
-
-/**
- * @brief Write the value to slot zero, returning if its low byte is nonzero;
- * otherwise write all four entries and retain the final slot-three assignment.
- */
-void SoulList_WriteValue(s32 kind, s32 value)
-{
-    struct PlayerStatus *player = &gEwramData->playerStatus;
-    u8 *list;
-    s32 i;
-
-    switch (kind)
-    {
-        case 0:
-            list = player->redSoulList;
-            break;
-        case 1:
-            list = player->blueSoulList;
-            break;
-        case 2:
-            list = player->yellowSoulList;
-            break;
-    }
-    for (i = 0; i <= 3; i++)
-    {
-        list[i] = value;
-        if ((u8)value != 0)
-            return;
-    }
-    list[3] = value;
 }

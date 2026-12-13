@@ -30,3 +30,38 @@ test-enemy: $(ENEMYTEST)
 $(ENEMYTEST): test_enemy_collision.c ../include/entity_common.h ../include/sprite_slot.h ../include/structs/ewram.h
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -DAOS_3DS $< -o $@
+
+ROOMTEST = ../build/tests/test_room_bg
+.PHONY: test-room-bg
+test: test-room-bg
+test-room-bg: $(ROOMTEST)
+	./$(ROOMTEST)
+
+$(ROOMTEST): test_room_bg.c ../include/room_bg.h ../include/bg_effects.h ../include/math_anim.h ../include/structs/ewram.h
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -DAOS_3DS $< -o $@
+
+ifeq ($(shell uname -s),Darwin)
+SOUL_LDFLAGS = -Wl,-dead_strip
+else
+SOUL_LDFLAGS = -Wl,--gc-sections
+endif
+SOULTEST = ../build/tests/test_soul_list
+.PHONY: test-soul-list
+test: test-soul-list
+test-soul-list: $(SOULTEST)
+	./$(SOULTEST)
+
+$(SOULTEST): test_soul_list.c ../src/menu/soul_list.c ../src/player/soul_inventory.c ../include/soul_inventory.h ../include/soul_menu.h ../include/constants/soul_types.h ../include/structs/ewram.h
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -DAOS_3DS -ffunction-sections $(SOUL_LDFLAGS) test_soul_list.c ../src/menu/soul_list.c ../src/player/soul_inventory.c -o $@
+
+SAVETEST = ../build/tests/test_save
+.PHONY: test-save
+test: test-save
+test-save: $(SAVETEST)
+	./$(SAVETEST)
+
+$(SAVETEST): test_save.c ../port/save_store.c ../port/save_store.h ../port/aos_memory.h
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -DSAVE_STORE_TEST test_save.c ../port/save_store.c -o $@

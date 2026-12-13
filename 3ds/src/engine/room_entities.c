@@ -1,4 +1,5 @@
 #include "room_entities.h"
+#include "room_bg.h"
 #include "core.h"
 #include "bg_and_collision.h"
 #include "in_game.h"
@@ -177,7 +178,7 @@ s32 RoomEntity_Spawn(struct RoomEntityRecord *record)
     struct EwramData_EntityData *child;
     struct EwramData_EntityData *bonusItem;
     struct EwramData_EntityData *pickup;
-    struct EwramData_EntityData *modeItem;
+    struct EwramData_EntityData *modeItem = NULL;
     const struct EntityTemplate *enemy;
     struct BgLayerState *bg;
     s32 flip;
@@ -188,7 +189,7 @@ s32 RoomEntity_Spawn(struct RoomEntityRecord *record)
     s32 alreadySpawned;
 
     spawned = 0;
-    alreadySpawned = gEwramData->gameState.roomEntitySpawn.spawnedFlags[record->spawnIndex >> 5] & (1 << (record->spawnIndex & 0x1F));
+    alreadySpawned = gEwramData->gameState.roomEntitySpawn.spawnedFlags[record->spawnIndex >> 5] & (1u << (record->spawnIndex & 0x1F));
     if (alreadySpawned || (record->kind == 0))
     {
         return 0;
@@ -239,7 +240,7 @@ s32 RoomEntity_Spawn(struct RoomEntityRecord *record)
                     break;
                 }
 
-                if (!(gEwramData->gameState.collectedPickupFlags[child->spawnParam0 >> 5] & (1 << (child->spawnParam0 & 0x1F))))
+                if (!(gEwramData->gameState.collectedPickupFlags[child->spawnParam0 >> 5] & (1u << (child->spawnParam0 & 0x1F))))
                 {
                     if (child->enemyId < ROOM_ITEM_SOUL_BASE)
                     {
@@ -260,7 +261,7 @@ s32 RoomEntity_Spawn(struct RoomEntityRecord *record)
             case ROOM_ENTITY_KIND_HARD_MODE_ITEM:
                 if ((gEwramData->gameState.difficultyMode) && (gEwramData->playerStatus.currentCharacter == 0))
                 {
-                    if (!(gEwramData->gameState.collectedPickupFlags[child->spawnParam0 >> 5] & (1 << (child->spawnParam0 & 0x1F))))
+                    if (!(gEwramData->gameState.collectedPickupFlags[child->spawnParam0 >> 5] & (1u << (child->spawnParam0 & 0x1F))))
                     {
                         if (child->enemyId < ROOM_ITEM_SOUL_BASE)
                         {
@@ -282,7 +283,7 @@ s32 RoomEntity_Spawn(struct RoomEntityRecord *record)
                     break;
                 }
 
-                if (!(gEwramData->gameState.collectedPickupFlags[child->spawnParam0 >> 5] & (1 << (child->spawnParam0 & 0x1F))))
+                if (!(gEwramData->gameState.collectedPickupFlags[child->spawnParam0 >> 5] & (1u << (child->spawnParam0 & 0x1F))))
                 {
                     itemType = child->enemyId;
                     itemId = child->spawnParam1;
@@ -301,7 +302,7 @@ s32 RoomEntity_Spawn(struct RoomEntityRecord *record)
         spawned = 1;
     }
 
-    gEwramData->gameState.roomEntitySpawn.spawnedFlags[record->spawnIndex >> 5] |= 1 << (record->spawnIndex & 0x1F);
+    gEwramData->gameState.roomEntitySpawn.spawnedFlags[record->spawnIndex >> 5] |= 1u << (record->spawnIndex & 0x1F);
     return spawned;
 }
 
@@ -639,7 +640,7 @@ void Room_Load(struct RoomDefinition *room, u16 cameraX, u16 cameraY)
         gEwramData->bgInfo[i].pixelWidth = layerDef->pixelWidth;
         gEwramData->bgInfo[i].pixelHeight = layerDef->pixelHeight;
         Obj_SetBgLayer(layerDef->layer, i);
-        BgMap_Setup(i, (struct BgMapMetadata*)layerDef->dimensions, BgLayer_GetInitialScrollX(cameraX, layerDef->scrollMode, layerDef->dimensions->widthCells, layerDef->pixelWidth), BgLayer_GetInitialScrollY(cameraY, layerDef->scrollMode, layerDef->dimensions->heightCells, layerDef->pixelHeight));
+        Room_SetupBgMap(i, layerDef, cameraX, cameraY);
         layerDef++;
     }
 
@@ -976,10 +977,8 @@ void AreaName_Show(struct GameState *gameState, s32 area)
     gameState->shownAreaNameFlags |= 1 << area;
 }
 
-/**
- * @brief Banner state machine while STATE_AREA_NAME_SHOWN is set: pause, show,
- * wave in, hold, wave out with fade and hide; return 1 when finished.
- */
+/* 房间名作为 HUD 叠加显示。计时由 InGame_UpdateTimerAndHud 统一推进，
+ * 不改动事件、门和暂停菜单拥有的 paused / startPauseEnabled。 */
 s32 AreaName_Update(struct GameState *gameState)
 {
     if (!(gEwramData->gameState.stateFlags & STATE_AREA_NAME_SHOWN))
@@ -987,8 +986,8 @@ s32 AreaName_Update(struct GameState *gameState)
         return 0;
     }
 
-    UpdateInGameTimer();
-    if ((gEwramData->gameState.stateFlags & (STATE_EVENT_RUNNING | STATE_DOOR_ACTIVE)) == 1)
+    /* 门动画也设置 STATE_EVENT_RUNNING，允许标题和开门同时进行。 */
+    if ((gEwramData->gameState.stateFlags & (STATE_EVENT_RUNNING | STATE_DOOR_ACTIVE)) == STATE_EVENT_RUNNING)
     {
         AreaName_Dismiss(gameState);
         return 0;
@@ -996,12 +995,15 @@ s32 AreaName_Update(struct GameState *gameState)
 
     if (gameState->areaNameState == 0)
     {
-        gEwramData->gameState.stateFlags |= STATE_AREA_NAME_SHOWN;
+        s32 area = AreaName_GetPendingArea(gameState);
+        if (area < 0 || area >= 13)
+        {
+            gameState->stateFlags &= ~STATE_AREA_NAME_SHOWN;
+            return 0;
+        }
         gIwramData.dispCnt = gameState->currentRoomDefinition->displayControl;
-        Game_SetMenusEnabled(0);
-        gEwramData->paused = 1;
         gameState->subModeCounter = 0x3E;
-        AreaName_Show(gameState, AreaName_GetPendingArea(gameState));
+        AreaName_Show(gameState, area);
         gameState->areaNameState += 1;
     }
 
@@ -1038,43 +1040,28 @@ s32 AreaName_Update(struct GameState *gameState)
         }
         if (gameState->subModeCounter > 0x5F)
         {
-            AreaName_Hide(gameState);
-            gEwramData->startPauseEnabled = 0;
-            gEwramData->paused = 1;
-            gameState->areaNameState = 4;
+            AreaName_Dismiss(gameState);
+            return 1;
         }
-    }
-
-    else if (gameState->areaNameState == 4)
-    {
-        gEwramData->gameState.stateFlags &= ~STATE_AREA_NAME_SHOWN;
-        gEwramData->startPauseEnabled = 1;
-        gEwramData->paused = 0;
-        gameState->areaNameState = 0;
-        return 1;
     }
 
     return 0;
 }
 
-/**
- * @brief Clear the banner tiles and wave buffer, restore window, blend and
- * menu state and unpause.
- */
+/* 只恢复标题占用的显示资源。 */
 void AreaName_Hide(struct GameState *gameState)
 {
     DMA_FILL_32(3, 0, BG_SCREEN_ADDR(28) + 0x280, 0x80);
-    DMA_FILL_32(3, 0, &gEwramData->hBlankEffect.hBlankBuffer, sizeof(gEwramData->hBlankEffect.hBlankBuffer[0]));
 
     gIwramData.dispCnt &= ~DCNT_WIN0;
     if (gameState->areaNameOwnsHBlank)
     {
+        DMA_FILL_32(3, 0, &gEwramData->hBlankEffect.hBlankBuffer, sizeof(gEwramData->hBlankEffect.hBlankBuffer[0]));
         gEwramData->hBlankEffect.requestStop = 1;
+        gameState->areaNameOwnsHBlank = 0;
     }
-    Game_SetMenusEnabled(1);
 
     gameState->areaNameState = 0;
-    gEwramData->paused = 0;
     gDisplayRegisters.bldCnt |= BLDCNT_SCREEN_SECOND_TARGET;
     gDisplayRegisters.bgOfs[0].hOfs = 0;
     gEwramData->bgControlMinWriteLevel = gEwramData->unusedWriteLevel = 0;
@@ -1204,9 +1191,20 @@ void Room_LoadAtPlayerPosition(struct GameState *gameState)
     }
 
     part = room->roomParts;
-    while (part->cellX != cellX || part->cellY != cellY)
+    u16 remaining = room->unk_1C;
+    while (remaining && (part->cellX != cellX || part->cellY != cellY))
     {
         part++;
+        remaining--;
+    }
+    if (!remaining)
+    {
+        // The previous room has already been unloaded. Restore its last entry.
+        player->posX.part16.integer = gameState->savedPlayerX;
+        player->posY.part16.integer = gameState->savedPlayerY;
+        bg->xVel.whole = bg->yVel.whole = 0;
+        Room_Load(room, gameState->savedCameraX, gameState->savedCameraY);
+        return;
     }
 
     if (roomX < 0)

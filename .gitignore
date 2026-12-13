@@ -25,6 +25,9 @@ cvaos_us_baserom.gba
 gba_bios.bin
 *.rom
 *.sav
+*.sav.bak
+*.sav.tmp
+*.dmp
 *.srm
 
 # ---- decomp 从 ROM 提取的数据（ROM 衍生，不入库）----

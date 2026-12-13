@@ -575,7 +575,7 @@ void Pickup_Collect(struct EwramData_EntityData *e)
     if (e->spawnParam0)
     {
         if (!(e->subState & 2))
-            gEwramData->gameState.collectedPickupFlags[e->spawnParam0 >> 5] |= 1 << (e->spawnParam0 & 0x1F);
+            gEwramData->gameState.collectedPickupFlags[e->spawnParam0 >> 5] |= 1u << (e->spawnParam0 & 0x1F);
         else
         {
             gEwramData->gameState.bossEventFlags |= 1 << e->spawnParam0;

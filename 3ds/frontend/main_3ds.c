@@ -7,9 +7,7 @@ extern void AgbMain(void);
 int rom_load(const char *arg0);
 extern u32 *ppu_get_framebuffer(void);
 extern void remap_rom_pointers(void);
-/* 不能包含 aos_memory.h（其 types.h 与 <3ds.h> 的 u32/s32 冲突），显式声明 SRAM */
-extern unsigned char gSram[32 * 1024];
-
+#include "save_store.h"
 static u16 g_topW = 240, g_topH = 400;
 static bool g_suspended = false;          /* HOME 挂起标志 */
 static aptHookCookie g_apt_cookie;
@@ -23,50 +21,81 @@ static void apt_hook(APT_HookType hook, void *param) {
     }
 }
 
-/* SRAM 存档：启动时加载、每次挂起前保存到 SD 卡（sdmc:/aos.sav） */
-static void sram_load(void) {
-    FILE *f = fopen("sdmc:/aos.sav", "rb");
-    if (f) { fread(gSram, 1, 32 * 1024, f); fclose(f); }
+/* 每 60 帧汇总一次，避免逐帧打印干扰计时。 */
+extern unsigned ppu_path_flags;
+extern unsigned char gRegBase[];
+static u64 last_tick, elapsed[7];
+static unsigned stage;
+
+void frame_mark(void) {
+    u64 now = svcGetSystemTick();
+    if (last_tick && stage < 7) elapsed[stage] += now - last_tick;
+    ++stage;
+    last_tick = now;
 }
-static void sram_save(void) {
-    FILE *f = fopen("sdmc:/aos.sav", "wb");
-    if (f) { fwrite(gSram, 1, 32 * 1024, f); fclose(f); }
+
+static void record_present(void) {
+    static unsigned frames;
+    static bool ready;
+    if (!ready || stage != 7) {
+        ready = true;
+        frames = 0;
+        memset(elapsed, 0, sizeof(elapsed));
+    } else if (++frames == 60) {
+        double ms[7], total = 0;
+        for (int i = 0; i < 7; ++i) {
+            ms[i] = elapsed[i] / (60 * CPU_TICKS_PER_MSEC);
+            total += ms[i];
+        }
+        const u16 *regs = (const u16 *)gRegBase;
+        printf("\x1b[1;1H%5.1f FPS  %5.2f ms/frame     \n"
+               "Game+input %5.2f  PPU %5.2f        \n"
+               "OBJ+win %5.2f BG %5.2f FX %5.2f    \n"
+               "Copy %5.2f Submit %5.2f Wait %5.2f   \n"
+               "DISP %04X BLDCNT %04X Path %02X    ",
+               1000 / total, total, ms[0], ms[1]+ms[2]+ms[3],
+               ms[1], ms[2], ms[3], ms[4], ms[5], ms[6], regs[0], regs[0x50 / 2], ppu_path_flags);
+        frames = 0;
+        memset(elapsed, 0, sizeof(elapsed));
+    }
+    stage = 0;
 }
 
 void display_frame(void) {
     if (g_suspended) return;  /* 挂起期间跳过所有 gfx 操作（GPU 不可用） */
     u32 *src = ppu_get_framebuffer();                          /* 240x160 RGBA8888 (0xAABBGGRR) */
-    u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL); /* BGR8 */
+    u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL); /* RGBA8 */
     if (!fb) return;
 
-    /* 预计算缩放/旋转的源坐标查找表，消除每像素除法 */
-    static u16 sx_lut[800];
-    static u16 sy_lut[800];
-    static int inited = 0;
-    if (!inited) {
-        for (int i = 0; i < g_topH; i++) sx_lut[i] = i * 240 / g_topH;
-        for (int i = 0; i < g_topW; i++) sy_lut[i] = (g_topW - 1 - i) * 160 / g_topW;
-        inited = 1;
-    }
-
-    for (int fx = 0; fx < g_topW; fx++) {
-        const u32 *srow = src + sy_lut[fx] * 240;
-        u8 *drow = &fb[fx * 3];
-        for (int fy = 0; fy < g_topH; fy++) {
-            u32 px = srow[sx_lut[fy]];
-            u8 *dst = &drow[fy * g_topW * 3];
-            dst[0] = (px >> 16) & 0xFF; /* B */
-            dst[1] = (px >> 8) & 0xFF;  /* G */
-            dst[2] = px & 0xFF;         /* R */
+    /* Each three output rows sample two source rows. Write the rotated LCD
+     * framebuffer in contiguous columns, reusing repeated source columns. */
+    u32 *dst = (u32 *)fb;
+    for (unsigned x = 0; x < g_topH; ++x) {
+        unsigned sx = x * 3 / 5;
+        if (x && sx == (x - 1) * 3 / 5) {
+            memcpy(dst, dst - g_topW, g_topW * sizeof(*dst));
+            dst += g_topW;
+            continue;
+        }
+        for (int y = 159; y > 0; y -= 2) {
+            u32 a = __builtin_bswap32(src[y * 240 + sx]);
+            u32 b = __builtin_bswap32(src[(y - 1) * 240 + sx]);
+            *dst++ = a;
+            *dst++ = b;
+            *dst++ = b;
         }
     }
-    gfxFlushBuffers();   /* 刷新下屏控制台 */
-    gfxSwapBuffers();    /* 上屏双缓冲交换 */
+    frame_mark();
+    gfxFlushBuffers();
+    gfxScreenSwapBuffers(GFX_TOP, false);
+    frame_mark();
     gspWaitForVBlank();  /* 帧同步（60Hz，防止撕裂） */
+    frame_mark();
+    record_present();
 }
 
 int main(int argc, char *argv[]) {
-    gfxInitDefault();
+    gfxInit(GSP_RGBA8_OES, GSP_BGR8_OES, false);
     osSetSpeedupEnable(true);                  /* New3DS 804MHz 加速（Old3DS 无副作用） */
     aptHook(&g_apt_cookie, apt_hook, NULL);    /* HOME 挂起/恢复 */
     gfxSet3D(false);                          /* 强制 2D 模式，上屏帧缓冲为 240×400 */
@@ -93,13 +122,21 @@ int main(int argc, char *argv[]) {
 
     printf("ROM loaded. Remapping pointers...\n");
     remap_rom_pointers();
-    sram_load();  /* 加载存档（sdmc:/aos.sav） */
+    if (SaveStore_Load() != 0) {
+        printf("Cannot read aos.sav or backup. Files preserved.\nPress START to exit.\n");
+        while (aptMainLoop()) {
+            hidScanInput();
+            if (hidKeysDown() & KEY_START) break;
+            gspWaitForVBlank();
+        }
+        gfxExit();
+        return 1;
+    }
     printf("Entering AgbMain...\n");
     gfxFlushBuffers(); /* 立即把下屏控制台文字刷到 LCD */
 
     AgbMain(); /* 游戏主循环，不返回 */
 
-    sram_save(); /* 退出前保存存档 */
     gfxExit();
     return 0;
 }

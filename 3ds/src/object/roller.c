@@ -21,10 +21,6 @@
 #include "bg_and_collision.h"
 #include "constants/hit_flags.h"
 
-#ifndef AOS_PC
-extern void (*const sRollerVariantFuncs[])(struct EwramData_EntityData *entity);
-#endif
-
 void RollerDebris_Update(struct EwramData_EntityData *);
 void Roller_Draw(struct EwramData_EntityData *);
 
@@ -612,10 +608,20 @@ void RollerCreate(struct EwramData_EntityData *entity)
     entity->scrollWithBg = 1;
 }
 
+static void (*const nativeRollerUpdates[])(struct EwramData_EntityData *) = {
+    RollerVariant0_Update, RollerVariant1_Update, RollerVariant2_Update
+};
+
 /**
  * @brief 528C4 | Object 0x14 update: run the update of its variant.
  */
 void RollerUpdate(struct EwramData_EntityData *entity)
 {
-    sRollerVariantFuncs[entity->spawnParam0](entity);
+    u32 variant = entity->spawnParam0;
+    if (variant >= sizeof(nativeRollerUpdates) / sizeof(nativeRollerUpdates[0]))
+    {
+        EntityDelete(entity);
+        return;
+    }
+    nativeRollerUpdates[variant](entity);
 }

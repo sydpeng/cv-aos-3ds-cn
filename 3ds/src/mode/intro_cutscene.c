@@ -1,4 +1,5 @@
 #include "intro_cutscene.h"
+#include "save_data.h"
 #include "core.h"
 #include "bg_and_collision.h"
 #include "main_menu.h"
@@ -375,7 +376,12 @@ s32 GameModeIntroCutsceneUpdate(void)
     Entity_UpdateAll();
     if (gameMode == GAME_MODE_IN_GAME)
     {
-        Game_SetStartPosition(0);
+        u8 slot = gEwramData->gameState.currentSaveSlot;
+        if (slot < 6 && !(slot & 1) && SaveData_ReadSlotHeader(slot, 0) &&
+            !gEwramData->saveHeaders[0].playTime)
+            SaveData_CreateNewGameSlot();
+        else
+            Game_SetStartPosition(0);
     }
     return gameMode;
 }

@@ -1,3 +1,4 @@
+#include "save_store.h"
 #include "sram.h"
 #include "gba.h"
 #include "agb_sram.h"
@@ -18,9 +19,6 @@ static u8 sSramSignature[0x10] = "CASTLEVANIA2-010";
  */
 u32 SramInitialize(void)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     s32 i;
     u8 *dst;
     u32 error_addr;
@@ -52,9 +50,6 @@ u32 SramInitialize(void)
  */
 s32 SramCheckInitialized(void)
 {
-#ifdef AOS_3DS
-    return TRUE;
-#endif
     s32 i;
     s32 sramInitialized;
     u8 *sramPtr;
@@ -86,9 +81,6 @@ s32 SramCheckInitialized(void)
  */
 u32 SramLockSaveSlot(u32 saveSlot)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     u8 saveSlots; // each bit corresponds to a save slot, 0/1 is unlocked/locked
 
     gReadSramFast(SRAM_BASE + 0x10, &saveSlots, 1);
@@ -106,16 +98,16 @@ u32 SramLockSaveSlot(u32 saveSlot)
  */
 u32 SramUnlockSaveSlot(u32 saveSlot)
 {
-#ifdef AOS_3DS
-    return 0;
-#endif
     u8 saveSlots; // each bit corresponds to a save slot, 0/1 is unlocked/locked
 
     gReadSramFast(SRAM_BASE + 0x10, &saveSlots, 1);
 
     saveSlots &= ~(1 << saveSlot);
 
-    return WriteAndVerifySramFast(&saveSlots, SRAM_BASE + 0x10, 1);
+    u32 error = WriteAndVerifySramFast(&saveSlots, SRAM_BASE + 0x10, 1);
+    if (error)
+        return error;
+    return SaveStore_Commit() != 0;
 }
 
 /**
@@ -126,9 +118,6 @@ u32 SramUnlockSaveSlot(u32 saveSlot)
  */
 u32 SramCheckSaveSlotUnlocked(u32 saveSlot)
 {
-#ifdef AOS_3DS
-    return 1;
-#endif
     u8 saveSlots; // each bit corresponds to a save slot, 0/1 is unlocked/locked
 
     gReadSramFast(SRAM_BASE + 0x10, &saveSlots, 1);

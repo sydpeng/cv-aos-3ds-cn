@@ -7,7 +7,7 @@
 /*
  * AoS 软件 PPU。
  * 读取 gRegBase（PPU 寄存器）、gVram、gPalram、gOam，渲染一帧到 RGBA8 帧缓冲。
- * 已实现：文字/仿射/位图三种背景 + 普通精灵。窗口/颜色混合/仿射精灵后续补。
+ * Mode 0 按窗口区间输出，背景 Alpha 混合及 OBJ 窗口保留逐像素合成。
  */
 
 #define SCREEN_W 240
@@ -88,13 +88,38 @@ static inline u8 tile_px_8bpp(const u8 *tiles, u32 tile, int sx, int sy) {
     return tiles[tile * 64 + sy * 8 + sx];
 }
 
-/* 4 位色深（16 色）取 tile 像素 */
-static inline u8 tile_px_4bpp(const u8 *tiles, u32 tile, int sx, int sy) {
-    u8 b = tiles[tile * 32 + sy * 4 + (sx >> 1)];
-    return (sx & 1) ? (b >> 4) : (b & 0xF);
+static u32 bg_rgba[2][256];
+/* 半透明 OBJ 混合需要未调亮/压暗的底色。高字节为 BG 编号 + 1，零表示底色。 */
+static u16 bg_source[SCREEN_W * SCREEN_H];
+static unsigned fade_targets;
+
+static u16 shade(u16 color, int effect, int fade) {
+    if (effect == 2) return color + mix555(0x7FFF - color, 0, fade, 0);
+    return color - mix555(color, 0, fade, 0);
 }
 
-static void render_text_bg(int bg) {
+/* WIN0/WIN1 各最多两个水平边界。全宽窗口和无窗口时每行只有一个区间。 */
+static unsigned edges[5];
+static void add_edge(unsigned x) {
+    if (!x || x >= SCREEN_W) return;
+    int i = 0;
+    while (edges[i] < x) ++i;
+    if (edges[i] == x) return;
+    for (int j = 4; j > i; --j) edges[j] = edges[j - 1];
+    edges[i] = x;
+}
+
+static inline void text_pixel(int pos, int bg, unsigned idx, int direct, const u32 *colors) {
+    if (direct) {
+        s_framebuffer[pos] = colors[idx];
+        if (direct == 2) bg_source[pos] = ((bg + 1) << 8) | idx;
+    } else {
+        put(pos, bg, ((const u16 *)gPalram)[idx], 0);
+    }
+}
+
+/* 在调用点按 direct 常量展开，避免在瓦片像素循环内判断渲染路径。 */
+static inline __attribute__((always_inline)) void render_text_bg(int bg, int direct) {
     u16 bgcnt = io16(0x008 + bg * 2);
     u32 charBase = (bgcnt >> 2) & 3;
     u32 screenBase = (bgcnt >> 8) & 0x1F;
@@ -116,29 +141,49 @@ static void render_text_bg(int bg) {
         u32 mapY = (u32)(y + vofs) & (height - 1);
         u32 tileY = mapY >> 3;
         u32 py = mapY & 7;
-        for (int x = 0; x < SCREEN_W; x++) {
-            u32 mapX = (u32)(x + hofs) & (width - 1);
-            u32 tileX = mapX >> 3;
-            u32 px = mapX & 7;
-
-            /* 大尺寸 BG 的瓦片表由多个 32x32 screen block 拼接：
-             * 先水平块后垂直块，块内按 (offY*32+offX) 寻址 */
-            u32 blkX = tileX >> 5;
-            u32 blkY = tileY >> 5;
-            u32 offX = tileX & 31;
-            u32 offY = tileY & 31;
-            u32 entryIdx = (blkY * hBlocks + blkX) * 1024 + offY * 32 + offX;
-            u16 entry = *(const u16 *)(map + entryIdx * 2);
-            u32 tile = entry & 0x3FF;
-            u32 pal = (entry >> 12) & 0xF;
-            int sx = (entry & (1 << 10)) ? (7 - (int)px) : (int)px;
-            int sy = (entry & (1 << 11)) ? (7 - (int)py) : (int)py;
-
-            u8 idx = is256 ? tile_px_8bpp(tiles, tile, sx, sy) : tile_px_4bpp(tiles, tile, sx, sy);
-            if (idx == 0) continue;
-
-            u32 palIdx = is256 ? idx : pal * 16 + idx;
-            put(y * SCREEN_W + x, bg, ((const u16 *)gPalram)[palIdx], 0);
+        const u16 *mapRow = (const u16 *)map + (tileY >> 5) * hBlocks * 1024
+                            + (tileY & 31) * 32;
+        unsigned x = 0;
+        for (unsigned span = 0; x < SCREEN_W; ++span) {
+            unsigned end = direct ? edges[span] : SCREEN_W;
+            unsigned flags = direct ? mask[y * SCREEN_W + x] : 63;
+            if (!(flags & (1 << bg))) {
+                x = end;
+                continue;
+            }
+            const u32 *colors = bg_rgba[(flags & 32) && (fade_targets & (1 << bg))];
+            while (x < end) {
+                u32 mapX = (u32)(x + hofs) & (width - 1);
+                u32 tileX = mapX >> 3;
+                u16 entry = mapRow[(tileX >> 5) * 1024 + (tileX & 31)];
+                unsigned row = (entry & 0x800) ? 7 - py : py;
+                unsigned start = mapX & 7;
+                unsigned count = 8 - start;
+                if (count > end - x) count = end - x;
+                unsigned tileRow = (entry & 1023) * 8 + row;
+                unsigned bank = is256 ? 0 : (entry >> 12) * 16;
+                unsigned flip = (entry & 0x400) ? 7 : 0;
+                int pos = y * SCREEN_W + x;
+                x += count;
+                if (is256) {
+                    const u8 *pixels = tiles + tileRow * 8;
+                    for (unsigned j = 0; j < count; ++j) {
+                        u8 idx = pixels[(start + j) ^ flip];
+                        if (!idx) continue;
+                        text_pixel(pos + j, bg, bank + idx, direct, colors);
+                    }
+                } else {
+                    u32 pixels;
+                    memcpy(&pixels, tiles + tileRow * 4, sizeof(pixels));
+                    if (!pixels) continue;
+                    #pragma GCC unroll 8
+                    for (unsigned j = 0; j < count; ++j) {
+                        unsigned idx = (pixels >> (4 * ((start + j) ^ flip))) & 15;
+                        if (!idx) continue;
+                        text_pixel(pos + j, bg, bank + idx, direct, colors);
+                    }
+                }
+            }
         }
     }
 }
@@ -215,6 +260,11 @@ static void render_bitmap_bg(int mode) {
 }
 
 /* Render regular and affine objects through the same tile and window pipeline. */
+/* Restrict object-layer merging to scanline ranges containing visible texels. */
+static int has_semi;
+unsigned ppu_path_flags;
+static u8 objLeft[4][SCREEN_H], objRight[4][SCREEN_H];
+
 static void render_sprites(void) {
     u16 dispcnt = io16(0x000);
     int obj_1d = (dispcnt & DCNT_OBJ_1D) != 0;
@@ -254,6 +304,7 @@ static void render_sprites(void) {
         int w = widths[shape][sizeBits];
         int h = heights[shape][sizeBits];
         if (w == 0) continue;
+        if (mode == 1) has_semi = 1;
 
         /* 屏幕坐标（GBA 用 512x256 虚拟坐标，超出则包裹） */
         if (x >= 256) x -= 512;
@@ -262,9 +313,39 @@ static void render_sprites(void) {
         int bw = affine && doubleSize ? 2 * w : w;
         int bh = affine && doubleSize ? 2 * h : h;
         const s16 *matrix = (const s16 *)gOam + ((a1 >> 9) & 31) * 16;
+        unsigned priority = (a2 >> 10) & 3;
         for (int oy = 0; oy < bh; oy++) {
             int sy = y + oy;
             if (sy < 0 || sy >= SCREEN_H) continue;
+            if (mode != 2 && x < SCREEN_W && x + bw > 0) {
+                int left = x < 0 ? 0 : x;
+                int right = x + bw > SCREEN_W ? SCREEN_W : x + bw;
+                if (left < objLeft[priority][sy]) objLeft[priority][sy] = left;
+                if (right > objRight[priority][sy]) objRight[priority][sy] = right;
+            }
+            /* 普通 4bpp OBJ 每次读取一整行 8 个像素，空行无需逐点解码。 */
+            if (!affine && !is256 && mode != 2) {
+                int ty = vflip ? h - 1 - oy : oy;
+                unsigned row = tile + (ty >> 3) * (obj_1d ? w >> 3 : 32);
+                const u16 *colors = (const u16 *)gPalram + 256 + pal * 16;
+                for (int ox = 0; ox < w; ox += 8) {
+                    int sx = x + ox;
+                    if (sx <= -8 || sx >= SCREEN_W) continue;
+                    unsigned unit = row + ((hflip ? w - 8 - ox : ox) >> 3);
+                    unsigned offset = (unit & 1023) * 32 + (ty & 7) * 4;
+                    u32 pixels;
+                    memcpy(&pixels, gVram + 0x10000 + offset, sizeof(pixels));
+                    if (!pixels) continue;
+                    int end = sx + 8 > SCREEN_W ? SCREEN_W - sx : 8;
+                    for (int j = sx < 0 ? -sx : 0; j < end; ++j) {
+                        unsigned idx = (pixels >> (4 * (hflip ? 7 - j : j))) & 15;
+                        int pos = sy * SCREEN_W + sx + j;
+                        if (idx && priority <= objects[pos].priority)
+                            objects[pos] = (ObjPixel){colors[idx], priority, mode == 1};
+                    }
+                }
+                continue;
+            }
             for (int ox = 0; ox < bw; ox++) {
                 int sx = x + ox;
                 if (sx < 0 || sx >= SCREEN_W) continue;
@@ -300,6 +381,12 @@ static void render_sprites(void) {
     }
 }
 
+#ifdef AOS_3DS
+extern void frame_mark(void);
+#else
+#define frame_mark() ((void)0)
+#endif
+
 void ppu_render(void) {
     u16 dispcnt = io16(0x000);
     u32 mode = dispcnt & 7;
@@ -309,38 +396,100 @@ void ppu_render(void) {
         for (int i = 0; i < SCREEN_W * SCREEN_H; i++) s_framebuffer[i] = rgb555(0x7FFF);
         return;
     }
+    has_semi = 0;
     memset(mask, (dispcnt & 0xE000) ? io16(0x04A) & 63 : 63, sizeof(mask));
+    memset(objLeft, SCREEN_W, sizeof(objLeft));
+    memset(objRight, 0, sizeof(objRight));
     memset(objects, 0xFF, sizeof(objects));
     if (dispcnt & DCNT_OBJ) render_sprites();
+    for (int i = 0; i < 5; ++i) edges[i] = SCREEN_W;
     /* WIN0 优先于 WIN1，两者均优先于 OBJ 窗口。 */
     for (int win = 1; win >= 0; win--) {
         if (!(dispcnt & (1 << (13 + win)))) continue;
         u16 horizontal = io16(0x040 + win * 2), vertical = io16(0x044 + win * 2);
         u8 enable = io16(0x048) >> (win * 8);
+        add_edge(horizontal >> 8);
+        add_edge(horizontal & 255);
         for (int y = 0; y < SCREEN_H; y++) {
             if (!in_range(y, vertical)) continue;
-            for (int x = 0; x < SCREEN_W; x++)
-                if (in_range(x, horizontal)) mask[y * SCREEN_W + x] = enable;
+            for (unsigned x = 0, k = 0; x < SCREEN_W; x = edges[k++])
+                if (in_range(x, horizontal)) memset(mask + y * SCREEN_W + x, enable, edges[k] - x);
         }
     }
-    for (int i = 0; i < SCREEN_W * SCREEN_H; i++)
-        behind[i] = top[i] = (Pixel){backdrop, BACKDROP, 0};
+    u16 control = io16(0x050), alpha = io16(0x052);
+    int fade = clamp16(io16(0x054) & 31), effect = (control >> 6) & 3;
+    /* 半透明 OBJ 即使在普通模式下也可能使用第二目标层。 */
+    int blend = (control & 0x3F00) && effect == 1 && (control & 63);
+    int brightness = effect >= 2 && fade && (control & 63);
+    fade_targets = brightness ? control & 63 : 0;
+    int direct = mode == 0 && !(dispcnt & DCNT_WINOBJ) && !blend;
+    if (direct && has_semi && (control & 0x3F00)) {
+        direct = 2;
+        memset(bg_source, 0, sizeof(bg_source));
+    }
+    /* 低四位标记模式、窗口、混色和明暗特效，bit4 表示存在半透明 OBJ。 */
+    ppu_path_flags = (mode != 0) | (!!(dispcnt & 0xE000) << 1) |
+                     (blend << 2) | (brightness << 3) | (has_semi << 4);
+    if (direct) {
+        for (int i = 0; i < 256; i++) {
+            u16 c = ((const u16 *)gPalram)[i];
+            bg_rgba[0][i] = rgb555(c);
+            if (brightness) bg_rgba[1][i] = rgb555(shade(c, effect, fade));
+        }
+        for (int y = 0; y < SCREEN_H; ++y) {
+            unsigned pos = y * SCREEN_W;
+            for (unsigned k = 0; pos < (y + 1u) * SCREEN_W; ++k) {
+                u32 color = bg_rgba[(mask[pos] & 32) && (fade_targets & (1 << BACKDROP))][0];
+                unsigned end = y * SCREEN_W + edges[k];
+                while (pos < end) s_framebuffer[pos++] = color;
+            }
+        }
+    } else {
+        for (int i = 0; i < SCREEN_W * SCREEN_H; i++)
+            behind[i] = top[i] = (Pixel){backdrop, BACKDROP, 0};
+    }
+    frame_mark();
     for (int priority = 3; priority >= 0; priority--) {
         for (int bg = 3; bg >= 0; bg--) {
             if (!(dispcnt & (DCNT_BG0 << bg)) || (io16(8 + bg * 2) & 3) != priority) continue;
-            if (mode == 0 || (mode == 1 && bg < 2)) render_text_bg(bg);
+            if (direct == 2) render_text_bg(bg, 2);
+            else if (direct) render_text_bg(bg, 1);
+            else if (mode == 0 || (mode == 1 && bg < 2)) render_text_bg(bg, 0);
             else if ((mode == 1 && bg == 2) || (mode == 2 && bg >= 2)) render_affine_bg(bg);
             else if (mode >= 3 && mode <= 5 && bg == 2) render_bitmap_bg(mode);
         }
         if (dispcnt & DCNT_OBJ) {
-            for (int i = 0; i < SCREEN_W * SCREEN_H; i++)
-                if (objects[i].priority == priority)
-                    put(i, OBJ_LAYER, objects[i].color, objects[i].semi);
+            for (int y = 0; y < SCREEN_H; ++y) {
+                int end = y * SCREEN_W + objRight[priority][y];
+                for (int i = y * SCREEN_W + objLeft[priority][y]; i < end; ++i)
+                    if (objects[i].priority == priority) {
+                        if (!direct) {
+                            put(i, OBJ_LAYER, objects[i].color, objects[i].semi);
+                            continue;
+                        }
+                        if (!(mask[i] & (1 << OBJ_LAYER))) continue;
+                        u16 color = objects[i].color;
+                        if (mask[i] & 32) {
+                            int apply_fade = fade_targets & (1 << OBJ_LAYER);
+                            if (direct == 2 && objects[i].semi) {
+                                unsigned src = bg_source[i];
+                                unsigned layer = src ? (src >> 8) - 1 : BACKDROP;
+                                if (control & (256 << layer)) {
+                                    u16 back = ((const u16 *)gPalram)[src & 255];
+                                    color = mix555(color, back, clamp16(alpha & 31), clamp16((alpha >> 8) & 31));
+                                    apply_fade = 0;
+                                }
+                            }
+                            if (apply_fade) color = shade(color, effect, fade);
+                        }
+                        s_framebuffer[i] = rgb555(color);
+                    }
+            }
         }
     }
-    u16 control = io16(0x050), alpha = io16(0x052);
+    frame_mark();
+    if (direct) return;
     int eva = clamp16(alpha & 31), evb = clamp16((alpha >> 8) & 31);
-    int fade = clamp16(io16(0x054) & 31), effect = (control >> 6) & 3;
     for (int i = 0; i < SCREEN_W * SCREEN_H; i++) {
         Pixel front = top[i], back = behind[i];
         u16 color = front.color;

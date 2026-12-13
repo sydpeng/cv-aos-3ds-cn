@@ -22,7 +22,7 @@ void BgCmdBuffer_TransferToVram(void)
     u16 bgCmd;
     u16 bgCnt;
     u16 tilesPerRow;
-    u16 *vramAddr;
+    u16 offset;
     u16 *buf;
     u16 bgNum;
     u16 length;
@@ -31,7 +31,6 @@ void BgCmdBuffer_TransferToVram(void)
     u32 nextEntry;
     s32 i;
     u16 tilesPerCol;
-    s32 newDst;
     u16 *src;
 
     buf = gIwramData.bgCmdBuffer;
@@ -42,11 +41,10 @@ void BgCmdBuffer_TransferToVram(void)
         bgNum = bgCmd & 3;
         bgCnt = gDisplayRegisters.bgCnt[bgNum];
         buf++;
-        vramAddr = (VRAM_BASE + *buf);
+        offset = *buf;
         buf++;
         if (bgNum == 0 || bgNum == 1)
         {
-            dst = vramAddr;
             src = buf;
             tilesPerRow = (bgCnt & (BGCNT_SIZE_512x256 << BGCNT_SCREEN_SIZE_SHIFT)) ? 64 : 32;
             tilesPerCol = (bgCnt & (BGCNT_SIZE_256x512 << BGCNT_SCREEN_SIZE_SHIFT)) ? 64 : 32;
@@ -66,9 +64,9 @@ void BgCmdBuffer_TransferToVram(void)
 
             for (i = 0; i < length; i++)
             {
+                dst = (u16 *)(VRAM_BASE + offset);
                 *dst = *src;
-                newDst = (((u32)dst & ~modBitmask)) | ((((u32)dst + nextEntry) & modBitmask)); // Next entry, wrap row/col
-                dst = (u16*)newDst;
+                offset = BgVramAdvance(offset, nextEntry, modBitmask);
                 src += 1;
             }
             buf = src;
@@ -130,7 +128,7 @@ u16* BgCmdBuffer_WriteString(u16 tileIndex, u16 rowOffset, u8 tileInfo, const u8
     else 
     {
         *dst++ = length;
-        *dst++ = vramAddr;
+        *dst++ = BgVramOffset((const void *)vramAddr);
         DMA_SET(3, src, dst, C_32_2_16(DMA_ENABLE, length));
         dst += length;
         gIwramData.pBgCmdBuffer = dst;
@@ -220,7 +218,7 @@ u16* BgCmdBuffer_WriteNumber(u16 tileIndex, u16 rowOffset, u8 palNum, s32 numCha
     else
     {
         *dst++ = length;
-        *dst++ = vramAddr;
+        *dst++ = BgVramOffset((const void *)vramAddr);
         DMA_SET(3, src, dst, C_32_2_16(DMA_ENABLE, length));
         dst += length;
         gIwramData.pBgCmdBuffer = dst;
@@ -282,7 +280,7 @@ u16* BgCmdBuffer_WriteString_Duplicate(u16 tileIndex, u16 rowOffset, u8 tileInfo
     else 
     {
         *dst++ = length;
-        *dst++ = vramAddr;
+        *dst++ = BgVramOffset((const void *)vramAddr);
         DMA_SET(3, src, dst, C_32_2_16(DMA_ENABLE, length));
         dst += length;
         gIwramData.pBgCmdBuffer = dst;
@@ -309,7 +307,7 @@ u16* BgCmdBuffer_WriteData(u8 bgCmd, u8 length, u8* src, u32 vramAddr)
     if ((u32) (&dst[length] + 2) < (u32) &gIwramData.bgCmdBuffer[sizeof(gIwramData.bgCmdBuffer)/sizeof(u16)])
     {
         *dst++ = (bgCmd << 8) | length;
-        *dst++ = vramAddr;
+        *dst++ = BgVramOffset((const void *)vramAddr);
         DMA_SET(3, src, dst, C_32_2_16(DMA_ENABLE, length));
         dst += length;
         gIwramData.pBgCmdBuffer = dst;

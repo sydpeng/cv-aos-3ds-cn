@@ -44,10 +44,35 @@ typedef s32 (*MenuPageFunc)(struct EwramData_EntityData *ent);
 
 struct SoulTypeIcons;
 
-#ifndef AOS_PC
+#ifdef AOS_3DS
+/* ROM 中的 Thumb 回调不能在原生移植版执行。Open 返回 void，Update 返回退出状态。 */
+extern void SoulMenu_Open(struct EwramData_EntityData *page);
+extern s32 SoulMenu_Update(struct EwramData_EntityData *page);
+extern void EquipmentMenu_Open(struct EwramData_EntityData *page);
+extern s32 EquipmentMenu_Update(struct EwramData_EntityData *page);
+extern void ItemMenu_Open(struct EwramData_EntityData *page);
+extern s32 ItemMenu_Update(struct EwramData_EntityData *page);
+extern void AbilityMenu_Open(struct EwramData_EntityData *page);
+extern s32 AbilityMenu_Update(struct EwramData_EntityData *page);
+extern void SaveMenu_Open(struct EwramData_EntityData *page);
+extern s32 SaveMenu_Update(struct EwramData_EntityData *page);
+extern void ButtonConfigMenu_Open(struct EwramData_EntityData *page);
+extern s32 ButtonConfigMenu_Update(struct EwramData_EntityData *page);
+extern void BestiaryMenu_Open(struct EwramData_EntityData *page);
+extern s32 BestiaryMenu_Update(struct EwramData_EntityData *page);
+
+static void (*const nativeMenuOpen[])(struct EwramData_EntityData *) = {
+    SoulMenu_Open, EquipmentMenu_Open, ItemMenu_Open, AbilityMenu_Open,
+    SaveMenu_Open, ButtonConfigMenu_Open, BestiaryMenu_Open
+};
+static const MenuPageFunc nativeMenuUpdate[] = {
+    SoulMenu_Update, EquipmentMenu_Update, ItemMenu_Update, AbilityMenu_Update,
+    SaveMenu_Update, ButtonConfigMenu_Update, BestiaryMenu_Update
+};
+#define sPauseMenuPageOpenFuncs nativeMenuOpen
+#define sPauseMenuPageUpdateFuncs nativeMenuUpdate
+#elif !defined(AOS_PC)
 extern const MenuPageFunc sPauseMenuPageOpenFuncs[];
-#endif
-#ifndef AOS_PC
 extern const MenuPageFunc sPauseMenuPageUpdateFuncs[];
 #endif
 
