@@ -1,6 +1,6 @@
 # 进度复盘 / Progress Handoff
 
-> 2026-12-13 交接请先读[当前进度](../STATUS.md)、[复盘与排障](DEBUGGING_REVIEW.md)和[下一步计划](../ROADMAP.md)。实机基线是 profile12，profile13 尚待实机验证。
+> 2026-12-13 交接请先读[当前进度](../STATUS.md)、[复盘与排障](DEBUGGING_REVIEW.md)和[下一步计划](../ROADMAP.md)。实机基线为 profile14，M1.1 P0 六项通过。profile15–16 的 [Boss 回归](BOSS_REVIEW.md) 已完成两轮 Azahar 定点测试。下次从 profile16 实机复测和 M1.2 固定路线计时开始。
 
 ## 2026-12-05 历史快照
 
