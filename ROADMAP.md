@@ -6,10 +6,10 @@
 
 目标：确认技术路线可行，消除最大的两个未知数。
 
-- [ ] Clone [LoadsOfBytes/cvaos-decomp](https://github.com/LoadsOfBytes/cvaos-decomp)，跑通 `make check`，确认能逐字节还原美版 ROM（SHA-1 `abd71fe01ebb201bcc133074db1dd8c5253776c7`）
-- [ ] **确认中文 ROM 的版本归属**：调查现有的《晓月圆舞曲》汉化补丁基于美版还是日版（决定「读中文 ROM 文本」路线是否可行）。见 [docs/chinese-rom.md](docs/chinese-rom.md)
+- [x] Clone [LoadsOfBytes/cvaos-decomp](https://github.com/LoadsOfBytes/cvaos-decomp)，跑通 `make check`，确认能逐字节还原美版 ROM（SHA-1 `abd71fe01ebb201bcc133074db1dd8c5253776c7`）
+- [x] **确认中文 ROM 的版本归属**：调查现有的《晓月圆舞曲》汉化补丁基于美版还是日版（决定「读中文 ROM 文本」路线是否可行）。见 [docs/chinese-rom.md](docs/chinese-rom.md)
 - [ ] 通读 [EstebanPdN/zelda-tmc-3ds](https://github.com/EstebanPdN/zelda-tmc-3ds) 的 `platform/3ds` 与 `port/` 结构，摸清「GBA→3DS 硬件层」要做哪些事
-- [ ] 确认 3DS 工具链（devkitARM + ctrulib + makerom/bannertool）就绪
+- [x] 确认 3DSX 工具链可用，CIA 工具链留到 M3
 
 **完成标准**：能回答「中文 ROM 走哪条路」+「硬件层工作量清单」。
 
@@ -17,12 +17,25 @@
 
 目标：让游戏在 3DS 上以**原生代码**跑起来，先不追求中文和双屏。
 
-- [ ] 搭建 3DS 构建工程，把 cvaos-decomp 的 C 源码编译为 3DS ARM 目标
-- [ ] 实现最小 GBA→3DS 硬件层：上屏出画面、PPU 基本渲染、按键输入、进游戏
+- [x] 搭建 3DS 构建工程，把 cvaos-decomp 的 C 源码编译为 3DS ARM 目标
+- [x] 实现最小 GBA→3DS 硬件层：上屏出画面、PPU 基本渲染、按键输入、进游戏
 - [ ] 音频（m4a/Sappy）基本播放
-- [ ] SRAM 存档读写（映射到 SD 卡）
+- [x] SRAM 存档读写（映射到 SD 卡）
 
 **完成标准**：能从标题界面进入游戏、操作角色、画面音频基本正常（无需中文/双屏）。
+
+### 当前迭代计划（2026-12-13）
+
+按以下顺序推进。每次回归记录程序哈希、机型、存档起点、输入动作和结果，已完成项同步到 [STATUS.md](STATUS.md)。
+
+| 优先级 | 工作 | 验收条件 |
+|---|---|---|
+| P0 | 备份存档后用 profile13 实机复测 | 城堡走廊第 24 号房间能看到飞行箭矢，命中时扣血并击退。地下水域第 1 号房间往返经过 6 个移动平台，跳上平台测试承载，左侧换房后仍能控制角色 |
+| P0 | 验证升级后读写 | 用 profile12 主档副本进入 profile13，核对装备、魂、图鉴、地图，分别测试女神像和 SLEEP，进程重启后主档可重读、快速档只消费一次 |
+| P1 | 排查同类地址问题 | 将房间和出口静态扫描固化到自动检查，追踪对象的二级回调和动画指针。补测另外两种滚动物件、上下出口、传送、Boss 门及有下潜能力后的水下出口 |
+| P1 | 扩展存档测试 | 用独立副本验证三个主槽、复制、删除、通关和损坏恢复。写入失败须有可见反馈，其他槽和上一个有效档可恢复 |
+| P1 | 实机性能与渲染 | 固定同一条路线，分别记录区域名出现和消失、窗口、淡入淡出、水面及战斗时的帧率与最长帧耗时。目标 60 FPS，单帧预算约 16.7 ms，单列低于目标的场景 |
+| P2 | 收尾 M1 | 对照参考画面检查仿射精灵和 HUD，接入基础音频并重测帧耗时。保留完整流程中未验证的房间和敌人清单 |
 
 ## M2 — 双屏 + 中文（4–8 周）
 

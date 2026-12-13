@@ -1,7 +1,11 @@
 # 进度复盘 / Progress Handoff
 
-> 更新：2026-12-05。暂停后恢复用，避免重读聊天记录。
-> 另见：[ROADMAP.md](ROADMAP.md)（里程碑）、[docs/m0-setup.md](docs/m0-setup.md)（环境手册）、[docs/feasibility.md](docs/feasibility.md)（可行性）、[docs/chinese-rom.md](docs/chinese-rom.md)（中文 ROM 调研）。
+> 2026-12-13 交接请先读[当前进度](../STATUS.md)、[复盘与排障](DEBUGGING_REVIEW.md)和[下一步计划](../ROADMAP.md)。实机基线是 profile12，profile13 尚待实机验证。
+
+## 2026-12-05 历史快照
+
+以下目录、分支和任务状态仅反映立项时的环境。
+> 另见：[ROADMAP.md](../ROADMAP.md)（里程碑）、[docs/m0-setup.md](m0-setup.md)（环境手册）、[docs/feasibility.md](feasibility.md)（可行性）、[docs/chinese-rom.md](chinese-rom.md)（中文 ROM 调研）。
 
 ## 项目一句话
 
@@ -18,14 +22,14 @@
 
 ## 已完成 ✅
 
-1. 可行性调研 → 可行，反编译已 100% 完成（[docs/feasibility.md](docs/feasibility.md)）
+1. 可行性调研 → 可行，反编译已 100% 完成（[docs/feasibility.md](feasibility.md)）
 2. 仓库骨架：README / ROADMAP / LICENSE(GPL-3.0) / THIRD-PARTY-LICENSES / .gitignore / docs/*
-3. M0 环境手册（[docs/m0-setup.md](docs/m0-setup.md)）
+3. M0 环境手册（[docs/m0-setup.md](m0-setup.md)）
 4. Docker 国内镜像加速已配置（Docker Engine → registry-mirrors）
 5. Dockerfile 已创建（含 `ca-certificates`）
 6. `cvaos-build` 镜像构建成功
 7. `cvaos-decomp` 已克隆到 `~/Documents/aos-build/cvaos-decomp`
-8. 中文 ROM 调研 → 汉化基于【日版】（[docs/chinese-rom.md](docs/chinese-rom.md)）
+8. 中文 ROM 调研 → 汉化基于【日版】（[docs/chinese-rom.md](chinese-rom.md)）
 
 ## 当前卡点 ⏳（唯一阻塞）
 

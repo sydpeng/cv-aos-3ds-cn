@@ -1,18 +1,25 @@
-# 3DS 平台说明（待完善）
+# 3DS 构建与运行
 
-> ⏳ 里程碑 M1 前填充。此目录将存放 3DS 平台相关的构建说明、Makefile / CMake、入口代码、以及「GBA→3DS 硬件层」实现。
+工程在仓库根目录的 [3ds/](../../3ds/)，入口为 `frontend/main_3ds.c`。当前用软件 PPU 渲染上屏，下屏显示调试信息。音频仍使用占位实现。
 
-## 计划中的内容
+## 构建与检查
 
-- **工具链**：devkitARM + ctrulib，`makerom` / `bannertool` 打包 `.cia`，`3dstool` 等。
-- **构建产物**：`.cia`（供 FBI 安装），附带 `.3dsx`（homebrew launcher）用于调试。
-- **硬件层模块**（参考 Project Picori 的 `platform/3ds`）：
-  - PPU / 背景 / OBJ / 窗口 → 3DS GPU（citro2d/citro3d）或软件渲染
-  - DMA、定时器、中断
-  - 按键输入映射（实体按键 + 下屏触屏）
-  - 音频（m4a/Sappy → 3DS DSP/csnd）
-  - SRAM 存档 → SD 卡文件
-  - BIOS HLE
+使用 devkitPro 的 devkitARM、libctru、citro2d、citro3d 和 3dsxtool。主机需要 GNU Make、Python 3、支持 ASan/UBSan 的 C 编译器。以下命令从仓库根目录运行，安装位置按本机调整。
+
+```sh
+export DEVKITPRO=/opt/devkitpro
+export DEVKITARM="$DEVKITPRO/devkitARM"
+make -B -C 3ds -j8 check
+```
+
+修改共享头文件后使用 `-B`，避免旧对象沿用过期的结构布局。保留同一次构建的 `3ds/cv_aos_3ds.elf` 和 `3ds/cv_aos_3ds.3dsx`，每次发布记录提交号与文件哈希。转储定位见[调试复盘](../../docs/DEBUGGING_REVIEW.md)。
+
+## 运行与存档
+
+1. 将 3DSX 放入 SD 卡的 `/3ds/ca_aos_3ds/`，也可用 Azahar 打开。把自备的美版 ROM 命名为 `aos.gba`，放在程序同目录或 SD 根目录。Azahar 使用自己的虚拟 SD 卡。
+2. 升级前退出游戏，另行备份 SD 根目录的 `aos.sav` 和已有的 `aos.sav.bak`。同一张卡上的不同程序版本共用这些文件，单独改程序名不会隔离存档。
+3. 在女神像保存主档。暂停菜单的 SLEEP 生成一次性快速档，加载后该槽清除，主档保留。验证时完整退出程序再启动，避免使用模拟器即时状态。
+4. 如提示无法读取，先保全主档、备份和临时文件，再用副本排查。自动备份只保留上一份镜像，不能替代离线备份。
 
 ## 参考结构（zelda-tmc-3ds）
 

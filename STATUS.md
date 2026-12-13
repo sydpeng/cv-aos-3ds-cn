@@ -1,6 +1,6 @@
 # 项目进度 / Status
 
-> 最后更新：2026-12-12
+> 最后更新：2026-12-13
 > 项目：《恶魔城 晓月圆舞曲》Nintendo 3DS 原生双屏移植（简体中文）
 > 仓库：https://github.com/sydpeng/cv-aos-3ds-cn
 
@@ -8,7 +8,7 @@
 
 ```
 M0 立项验证  ✅ 完成
-M1 跑起来    🔄 进行中（Azahar 已验证换房和僵尸战斗）
+M1 跑起来    🔄 进行中（profile12 实机读档通过，profile13 待实机复测）
 M2 双屏+中文 ⬜ 未开始
 M3 打磨发布  ⬜ 未开始
 ```
@@ -36,7 +36,7 @@ M3 打磨发布  ⬜ 未开始
 
 ### 运行时 🔄（已出画面）
 - [x] 真机加载 `.3dsx` + ROM（验证加载链路）
-- [x] 启动序列（音频/SRAM/存档）崩溃全部修复（stub）
+- [x] 启动、输入和游戏循环可运行，音频暂用占位实现
 - [x] 修复 DMA 计数语义 bug（0 → 0x10000）
 - [x] 软件 PPU 渲染 + 显示到上屏（raw-gfx 绕开 citro2d 着色器模拟 bug）
 - [x] VBlank 游戏循环驱动（gspWaitForVBlank 60Hz 同步）
@@ -49,7 +49,8 @@ M3 打磨发布  ⬜ 未开始
 - [x] 向右进入 Castle Corridor，验证僵尸接触扣血、武器命中和伤害显示
 - [x] HBlank 逐扫描行滚动（标题/菜单波浪滚动）
 - [x] 窗口与颜色混合（window 0/1 + OBJ 窗口 + alpha/brighten/darken）
-- [x] New3DS 加速 + HOME 挂起恢复(aptHook) + SRAM 存档读写
+- [x] New3DS 加速和 HOME 挂起恢复钩子
+- [x] SRAM 主档与快速档读写、写后核对、备份及失败回滚
 - [x] L+R+A 一键取证调试工具
 - [ ] 仿射变换细节校准（真机/模拟器验证旋转缩放是否正确）
 
@@ -63,7 +64,7 @@ M3 打磨发布  ⬜ 未开始
 ## M3 打磨发布 ⬜
 
 - [ ] 音频（接 agbplay 核心替代 m4a stub）
-- [ ] SRAM 存档
+- [ ] 断电恢复、多槽复制与删除、通关档兼容性回归
 - [ ] QoL（快速过场、敌人 HP/弱点、即时存档、随机化）
 - [ ] CIA 打包 + GitHub Release 发布
 
@@ -71,17 +72,26 @@ M3 打磨发布  ⬜ 未开始
 
 ## 当前验证范围与待办
 
-Azahar 2127.1 已验证美版 ROM 从新游戏到 Castle Corridor 首场战斗。后续房间、其他敌人及武器、3DS 真机上的同一路线仍待复测。下屏目前显示调试信息。音频、持久存档和中文双屏界面的进度见 M2、M3。
+| 基线 | 验证环境 | 已确认结果 |
+|---|---|---|
+| profile11 | Azahar，正常游戏路线 | 拾取 Grave Keeper 后经蝙蝠房间水道左门、红色走廊进入地下水域，可移动和战斗 |
+| profile12 | 3DS 实机 | 击败怪物，拾取并更换装备、获取并装备魂后存档，完全退出再读档，装备、魂和怪物图鉴一致 |
+| profile12 | Azahar 冷启动 | 女神像主档可反复读取，SLEEP 快速档读后清除，主档保留 |
+| profile13 | Azahar 2127.1 定点测试包 | Skull Archer 箭矢命中扣血。地下水域第 1 号房间通过 6 个移动平台，向左换房后可攻击 |
 
-回归命令为 `make -C 3ds -j8 check`。人工复测步骤及故障记录见[调试复盘](docs/DEBUGGING_REVIEW.md)。
+**profile13 构建记录**　源码提交 [6a8b7d5](https://github.com/sydpeng/cv-aos-3ds-cn/commit/6a8b7d50853f1d6f322631d1cea82632c6742baa)，本次 3DSX 的 SHA-256 为 `2fc9cb482b2662212baaf75cdfa2c598c638ce45be17e19cfe3f48a777a1976b`。
+
+**当前边界**　profile13 已生成本地 3DSX，尚未部署到实机。定点测试包在内存中调整出生位置并禁止写档，正式构建不含该入口。静态检查覆盖过 12 个区域、343 个房间和 725 条普通出口，尚未跑完全流程。实机流畅度有改善，窗口、明暗、区域名和水面等场景仍需按硬件测帧，未确认全程 60 FPS。
+
+[构建与存档](platform/3ds/README.md) · [故障复盘与避坑](docs/DEBUGGING_REVIEW.md) · [复测优先级与验收条件](ROADMAP.md)
 
 ## 关键产物路径
 
 | 项 | 路径 |
 |---|---|
 | 移植工程 | `3ds/`（`make` 产出 `.3dsx`） |
-| 游戏源码（反编译） | `3ds/src/`（266 C 文件）+ `3ds/include/` |
-| 平台层 | `3ds/port/`（9 文件，含 port_ppu.c / port_rom.c） |
+| 游戏源码（反编译） | `3ds/src/`+ `3ds/include/` |
+| 平台层 | `3ds/port/`（含 port_ppu.c、port_rom.c、save_store.c） |
 | 3DS 前端 | `3ds/frontend/`（main_3ds.c / rom_loader.c / debug_tools.c） |
 | 资产映射脚本 | `3ds/gen_asset_offsets.py` |
 | 调试复盘 | `docs/DEBUGGING_REVIEW.md` |
@@ -104,3 +114,5 @@ Azahar 2127.1 已验证美版 ROM 从新游戏到 Castle Corridor 首场战斗�
 - **2026-12-12** 文档采用**单一事实来源**原则（学 tinaut1986/zelda-tmc-3ds 的 CLAUDE.md）：进度→根 STATUS.md、工作流→WORKFLOW.md、复盘→docs/DEBUGGING_REVIEW.md、bug→GitHub issue。
 - **2026-12-12** 代码注释用**中文为主、关键术语保留英文**的方式（如「仿射 BG 的 P 矩阵（屏幕→纹理）」），与仓库文档风格一致。
 - **2026-12-12** 参考项目优先顺序：tinaut1986/zelda-tmc-3ds（UI/渲染/调试工具/工作流范本）→ EasyRPG/DoomRPG 3DS → citro2d 官方示例。
+
+- **2026-12-13** 原生回调由链接器解析，已知 ROM 数据表按范围转换。旧的 ELF 链接后改写方案已停用。存档在游戏完成写入时提交到 SD 卡，避免依赖主循环退出。
