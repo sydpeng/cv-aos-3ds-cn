@@ -1,31 +1,29 @@
 #include <3ds.h>
 #include <stdio.h>
 #include <string.h>
+#include "lifecycle.h"
+#include "save_store.h"
 
 /* 游戏入口 AgbMain（src/main.c），由 decomp 提供 */
 extern void AgbMain(void);
 int rom_load(const char *arg0);
 extern u32 *ppu_get_framebuffer(void);
 extern void remap_rom_pointers(void);
-#include "save_store.h"
-static u16 g_topW = 240, g_topH = 400;
-static bool g_suspended = false;          /* HOME 挂起标志 */
-static aptHookCookie g_apt_cookie;
 
-/* HOME 挂起/恢复钩子：只置标志，绝不调任何 gfx 函数（钩子上下文 GPU 状态无效） */
-static void apt_hook(APT_HookType hook, void *param) {
-    switch (hook) {
-        case APTHOOK_ONSUSPEND: g_suspended = true;  break;
-        case APTHOOK_ONRESTORE: g_suspended = false; break;
-        default: break;
-    }
-}
+static u16 g_topW = 240, g_topH = 400;
 
 /* 每 60 帧汇总一次，避免逐帧打印干扰计时。 */
 extern unsigned ppu_path_flags;
 extern unsigned char gRegBase[];
 static u64 last_tick, elapsed[7];
 static unsigned stage;
+static bool timing_ready;
+
+void reset_frame_timing(void) {
+    last_tick = 0;
+    stage = 0;
+    timing_ready = false;  /* 丢弃跨越挂起的采样窗口。 */
+}
 
 void frame_mark(void) {
     u64 now = svcGetSystemTick();
@@ -36,9 +34,8 @@ void frame_mark(void) {
 
 static void record_present(void) {
     static unsigned frames;
-    static bool ready;
-    if (!ready || stage != 7) {
-        ready = true;
+    if (!timing_ready || stage != 7) {
+        timing_ready = true;
         frames = 0;
         memset(elapsed, 0, sizeof(elapsed));
     } else if (++frames == 60) {
@@ -62,7 +59,6 @@ static void record_present(void) {
 }
 
 void display_frame(void) {
-    if (g_suspended) return;  /* 挂起期间跳过所有 gfx 操作（GPU 不可用） */
     u32 *src = ppu_get_framebuffer();                          /* 240x160 RGBA8888 (0xAABBGGRR) */
     u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL); /* RGBA8 */
     if (!fb) return;
@@ -97,7 +93,7 @@ void display_frame(void) {
 int main(int argc, char *argv[]) {
     gfxInit(GSP_RGBA8_OES, GSP_BGR8_OES, false);
     osSetSpeedupEnable(true);                  /* New3DS 804MHz 加速（Old3DS 无副作用） */
-    aptHook(&g_apt_cookie, apt_hook, NULL);    /* HOME 挂起/恢复 */
+    lifecycle_init();
     gfxSet3D(false);                          /* 强制 2D 模式，上屏帧缓冲为 240×400 */
     gfxSetDoubleBuffering(GFX_TOP, true);     /* 上屏双缓冲，防撕裂 */
     gfxSetDoubleBuffering(GFX_BOTTOM, false); /* 下屏控制台单缓冲 */
@@ -116,7 +112,7 @@ int main(int argc, char *argv[]) {
             if (hidKeysDown() & KEY_START) break;
             gspWaitForVBlank();
         }
-        gfxExit();
+        lifecycle_exit();
         return 1;
     }
 
@@ -129,7 +125,7 @@ int main(int argc, char *argv[]) {
             if (hidKeysDown() & KEY_START) break;
             gspWaitForVBlank();
         }
-        gfxExit();
+        lifecycle_exit();
         return 1;
     }
     printf("Entering AgbMain...\n");
@@ -137,6 +133,6 @@ int main(int argc, char *argv[]) {
 
     AgbMain(); /* 游戏主循环，不返回 */
 
-    gfxExit();
+    lifecycle_exit();
     return 0;
 }

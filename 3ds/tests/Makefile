@@ -65,3 +65,13 @@ test-save: $(SAVETEST)
 $(SAVETEST): test_save.c ../port/save_store.c ../port/save_store.h ../port/aos_memory.h
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -DSAVE_STORE_TEST test_save.c ../port/save_store.c -o $@
+
+LIFETEST = ../build/tests/test_lifecycle
+.PHONY: test-lifecycle
+test: test-lifecycle
+test-lifecycle: $(LIFETEST)
+	./$(LIFETEST)
+
+$(LIFETEST): test_lifecycle.c fakes/3ds.h ../frontend/lifecycle.c ../frontend/lifecycle.h ../frontend/debug_tools.h
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Ifakes test_lifecycle.c ../frontend/lifecycle.c -o $@
