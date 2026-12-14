@@ -48,7 +48,7 @@ s32 __wrap_GameModeResetUpdate(void)
         cell->visitedThisRun |= bit;
     }
     lastRoom = lastTarget = -2;
-    printf("\x1b[2J\x1b[8;1H  PROFILE 24  /  WARP TEST\n"
+    printf("\x1b[2J\x1b[8;1H  PROFILE 26  /  WARP TEST\n"
            "  All 8 active  |  Saves disabled\n"
            "\x1b[14;1H  UP         Open at gate\n"
            "  D-Pad      Select destination\n"

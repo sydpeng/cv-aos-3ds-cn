@@ -99,3 +99,19 @@ check-warp-qa: warp-qa all
 	grep -Fq '$(BUILD)/port/save_store.o' $(TARGET).map
 	! $(NM) $(TARGET).elf | grep -E '__wrap_GameMode(Reset|InGame)Update'
 	python3 tests/check_linked_data.py
+
+# 战斗性能回归使用独立入口和生命保护，复用 Boss 测试的无存档对象列表。
+COMBAT_QA := $(BUILD)/combat_qa
+.PHONY: check-combat-qa
+$(COMBAT_QA).3dsx: $(BOSS_OBJS) tests/combat_qa.c src/player/player_core.c src/main.c Makefile port/port_assets.ld
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/main.c -o $(COMBAT_QA)_main.o
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/player/player_core.c -o $(COMBAT_QA)_player.o
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c tests/combat_qa.c -o $(COMBAT_QA).o
+	$(CC) $(subst $(TARGET).map,$(COMBAT_QA).map,$(LDFLAGS)) -Wl,--wrap=GameModeResetUpdate -Wl,--wrap=GameModeInGameUpdate -o $(COMBAT_QA).elf $(BOSS_OBJS) $(COMBAT_QA)_main.o $(COMBAT_QA)_player.o $(COMBAT_QA).o $(LIBS) -Wl,-T,port/port_assets.ld
+	$(3DSXTOOL) $(COMBAT_QA).elf $@
+
+check-combat-qa: $(COMBAT_QA).3dsx all
+	$(NM) $(COMBAT_QA).elf | grep -q ' T __wrap_GameModeInGameUpdate$$'
+	$(NM) $(COMBAT_QA).elf | grep -q ' T BossQA_RecordHit$$'
+	! grep -Fq 'build/port/save_store.o' $(COMBAT_QA).map
+	! $(NM) $(TARGET).elf | grep -E 'BossQA_|__wrap_GameMode(InGame|Reset)Update'

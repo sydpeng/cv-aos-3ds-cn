@@ -235,6 +235,17 @@ int main(void) {
     if (memcmp(aos_rom_payload(part), geometry, 4) != 0 ||
         aos_rom_payload(gVram) != gVram) return 1;
     setup(2, 0, 0);
+    reg16(0, 0x0100);
+    reg16(8, (8 << 8) | 0x8C);
+    gVram[0x4000] = 0xFF;
+    gVram[0x4001] = 2;
+    gVram[0x4003] = 3;
+    gVram[AOS_VRAM_SIZE - 64] = 3;
+    ppu_render();
+    pixel("last valid 8bpp tile", 0, 0, 3);
+    pixel("8bpp tile beyond VRAM", 8, 0, 0);
+
+    setup(2, 0, 0);
     ppu_render();
     pixel("identity", 3, 2, 4);
     pixel("outside", 128, 0, 0);
@@ -428,6 +439,102 @@ int main(void) {
         ppu_render();
         if (memcmp(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame))) {
             fprintf(stderr, "water/OBJ fade step %d differs from composite\n", step);
+            return 1;
+        }
+    }
+
+    /* 传送室：窗口裁切、区间内禁混色、OBJ 优先级和调色板变化。 */
+    for (int step = 0; step < 128; ++step) {
+        reg16(0, step & 64 ? 0x1E00 : 0x7E00);
+        reg16(0x0E, (10 << 8) | 3);
+        reg16(0x1C, step & 32 ? 248 : 0);
+        reg16(0x1E, step & 16 ? 1 : 0);
+        gVram[0x5000] = 2;
+        gVram[0x5001] = ((step >> 1) & 0xC) | 0x20;
+        gVram[64] = step / 2;
+        gVram[95] = 0x83;
+        reg16(0x40, ((step * 5 & 255) << 8) | (step * 7 & 255));
+        reg16(0x42, 0x021D);
+        reg16(0x44, 0x009F);
+        reg16(0x46, 0x007F);
+        reg16(0x48, (step & 4 ? 0x37 : step & 1 ? 0x1F : 0x1B) | (step & 2 ? 0x3F00 : 0x1F00));
+        reg16(0x4A, step & 16 ? 0x2F : 0x3F);
+        reg16(0x50, step & 4 ? 0x3F44 : 0x1A44);
+        reg16(0x52, step & 32 ? 0x0B0A : (step << 8) | (31 - (step & 31)));
+        reg16(0x14, step);
+        gOam[1] = step & 8 ? 4 : 0;
+        gOam[5] = (step & 3) << 2;
+        gOam[9] = 0;
+        gOam[10] = 4;
+        gOam[13] = 0x1C;
+        for (unsigned i = 0; i < 512; ++i) {
+            u16 color = (i * 733 + step * 7919) & 0x7FFF;
+            memcpy(gPalram + 2 * i, &color, 2);
+        }
+        memset(gVram, 0x32, 32);
+        memset(gVram + 32, 0x44, 32);
+        memset(gVram + 0x10000, 0x11, 32);
+        ppu_force_composite = 1;
+        ppu_render();
+        memcpy(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame));
+        ppu_force_composite = 0;
+        ppu_render();
+        if (memcmp(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame))) {
+            fprintf(stderr, "warp window step %d differs from composite\n", step);
+            return 1;
+        }
+    }
+
+    /* 多个 4bpp 精灵重叠，同一帧同时覆盖完整行、左右裁切和透明像素。 */
+    setup(2, 0, 0);
+    for (int i = 0; i < 128; ++i) gOam[8 * i + 1] = 2;
+    for (int i = 0; i < 2048; ++i) gVram[0x10000 + i] = i * 37;
+    for (unsigned step = 0; step < 32; ++step) {
+        reg16(0, 0x1000 | ((step & 1) << 6));
+        for (unsigned i = 0; i < 256; ++i) {
+            u16 color = (i * 131 + step * 17) & 0x7FFF;
+            memcpy(gPalram + 512 + i * 2, &color, 2);
+        }
+        for (unsigned i = 0; i < 16; ++i) {
+            unsigned x = ((i & 1) ? 228 : 0) + i - (step & 7);
+            u16 attr[3] = {i, (x & 511) | (((step + i) & 3) << 12) | 0x4000,
+                           i | ((i & 3) << 10) | (i << 12)};
+            memcpy(gOam + i * 8, attr, sizeof(attr));
+        }
+        ppu_force_composite = 1;
+        ppu_render();
+        memcpy(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame));
+        ppu_force_composite = 0;
+        ppu_render();
+        if (memcmp(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame))) {
+            fprintf(stderr, "sprite overlap step %u differs from composite\n", step);
+            return 1;
+        }
+    }
+
+    /* 区域名窗口横跨屏幕块，覆盖滚动裁切、翻转和淡变终点。 */
+    setup(2, 0, 0);
+    reg16(8, 0x4800);
+    reg16(0x40, 0x07EB);
+    reg16(0x44, 0x00A0);
+    reg16(0x48, 0x1F);
+    reg16(0x4A, 0x3F);
+    for (unsigned t = 0; t < 2048; ++t) {
+        u16 entry = ((t & 3) << 10) | (t & 1);
+        memcpy(gVram + 0x4000 + 2 * t, &entry, 2);
+    }
+    for (unsigned step = 0; step < 64; ++step) {
+        reg16(0, step & 8 ? 0x2100 : 0x0100);
+        reg16(0x10, (step & 16 ? 504 : 248) + (step & 7));
+        reg16(0x50, step & 32 ? 0xBF : 0xFF);
+        reg16(0x54, step & 4 ? 16 : 8);
+        ppu_force_composite = 1;
+        ppu_render();
+        memcpy(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame));
+        ppu_force_composite = 0;
+        ppu_render();
+        if (memcmp(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame))) {
+            fprintf(stderr, "banner fade step %u differs from composite\n", step);
             return 1;
         }
     }
