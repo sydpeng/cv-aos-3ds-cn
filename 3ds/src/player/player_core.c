@@ -122,7 +122,7 @@ void Player_SetKnockbackVelocity(s32 vx, s32 vy)
  */
 void Player_QueueEntity(struct EwramData_EntityData *entity, u8 collisionFlags)
 {
-    if (gEwramData->playerState.collisionQueueCount < 7)
+    if (gEwramData->playerState.collisionQueueCount < PLAYER_COLLISION_QUEUE_CAPACITY)
     {
         gEwramData->playerState.collisionQueueEntities[gEwramData->playerState.collisionQueueCount] = entity;
         gEwramData->playerState.collisionQueueFlags[gEwramData->playerState.collisionQueueCount] = collisionFlags;
@@ -429,7 +429,14 @@ void Player_ApplyContactDamage(struct PlayerContactDamage *contactDamage)
         return;
     }
 
+#ifdef AOS_BOSS_QA
+    /* 测试版保留伤害数字和击退，在死亡判定前保护 HP。 */
+    extern void BossQA_RecordHit(s32 damage);
+    BossQA_RecordHit(damage);
+    gEwramData->playerStatus.currentHP = gEwramData->playerStatus.maxHP;
+#else
     gEwramData->playerStatus.currentHP -= damage;
+#endif
     if (gEwramData->playerStatus.currentHP <= 0)
     {
         gEwramData->playerStatus.currentHP = blocked;

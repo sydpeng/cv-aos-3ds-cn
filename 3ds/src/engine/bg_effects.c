@@ -1,4 +1,5 @@
 #include "bg_effects.h"
+#include "room_bg.h"
 #include "core.h"
 #include "bg_and_collision.h"
 #include "in_game.h"
@@ -1640,14 +1641,9 @@ void Room_LoadAtCamera(u16 cameraX, u16 cameraY)
     gEwramData->gameState.spawnCameraOffsetMode = 0;
     if (room != NULL)
     {
-        if ((cameraX >> 8) >= room->bgLayers->dimensions->widthCells)
-        {
-            cameraX = (room->bgLayers->dimensions->widthCells << 0x8) + 0xFF00;
-        }
-        if ((cameraY >> 8) >= room->bgLayers->dimensions->heightCells)
-        {
-            cameraY = (room->bgLayers->dimensions->heightCells << 0x8) + 0xFF00;
-        }
+        const struct RoomBgDimensions *dims = room->bgLayers->dimensions;
+        cameraX = Room_ClampCamera(cameraX, dims ? dims->widthCells : 0);
+        cameraY = Room_ClampCamera(cameraY, dims ? dims->heightCells : 0);
         Room_Load(room, cameraX, cameraY);
         gIwramData.dispCnt = room->displayControl;
         gDisplayRegisters.bldCnt = room->blendControl;

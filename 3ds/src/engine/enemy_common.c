@@ -483,7 +483,8 @@ void Entity_UpdateBoxes(struct EwramData_EntityData *entity)
     u8 frameIndex = entity->animFrame;
     struct SpriteFrame *frames = graphics->frames;
     struct SpriteFrame *frame = (struct SpriteFrame *)((u32)frameIndex * sizeof(*frame) + (u32)frames);
-    void *boxes = frame->boxes;
+    /* 8×8 碰撞框可能被 ROM 指针扫描误改，按原始字节读取。 */
+    void *boxes = aos_rom_payload(frame->boxes);
     switch (frame->boxCount)
     {
     case 1:

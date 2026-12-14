@@ -1246,6 +1246,8 @@ struct SoulTradePacket {
     /* 0x25488 */ u8 pad_25488[0x25494 - 0x25488];
 }; /* size = 0x10 */
 
+enum { PLAYER_COLLISION_QUEUE_CAPACITY = 7 };
+
 /* Player state (gEwramData->playerState): the player entity, its weapon
  * and soul entities, stats and per-character data. */
 struct PlayerState {
@@ -1259,13 +1261,13 @@ struct PlayerState {
     /* 0x13164 */ struct EwramData_EntityData *activeYellowSoulEntity; // see YellowSoul_CreateEquippedEntity / YellowSoul_Stop
     /* 0x13168 */ struct EwramData_EntityData *enemyTarget; /* entity enemies aim at: the player or a decoy (SkillKillerDollUse, SkillNemesisUse) */
     /* 0x1316C */ struct EwramData_EntityData *solidObject; /* Player_RegisterSolidObject: object whose callbacks add collision */
-    /* 0x13170 */ struct EwramData_EntityData *collisionQueueEntities[1]; /* seven-entry use; original extent/padding retained */
-    /* 0x13174 */ u8 pad_13174[0x13190 - 0x13174];
+    /* 0x13170 */ struct EwramData_EntityData *collisionQueueEntities[PLAYER_COLLISION_QUEUE_CAPACITY];
+    /* 0x1318C */ u8 pad_1318C[0x13190 - 0x1318C];
     /* 0x13190 */ struct EwramData_EntityData *standingPlatform; /* platform entity the player stands on */
     /* 0x13194 */ struct EwramData_EntityData *trackedEntities[4];
     /* 0x131A4 */ u8 trackedEntityRefreshCounters[8]; /* pairs: previous sample, current refresh count */
-    /* 0x131AC */ u8 collisionQueueFlags[1]; /* seven-entry use; original extent/padding retained */
-    /* 0x131AD */ u8 pad_131AD[0x131B4 - 0x131AD];
+    /* 0x131AC */ u8 collisionQueueFlags[PLAYER_COLLISION_QUEUE_CAPACITY];
+    /* 0x131B3 */ u8 pad_131B3[0x131B4 - 0x131B3];
     /* 0x131B4 */ u8 collisionQueueCount;
     /* 0x131B5 */ u8 pad_131B5[0x131B8 - 0x131B5];
     /* 0x131B8 */ u32 actionLockFlags; /* ACTION_LOCK_* (constants/action_lock_flags.h) */

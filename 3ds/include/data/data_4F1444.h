@@ -283,9 +283,7 @@ extern const u8 sParallaxSpriteEntries[];
 #ifndef AOS_PC
 extern struct BgPaletteCycle sBgPaletteCycles[];
 #endif
-#ifndef AOS_PC
 extern struct WarpRoomEntry sWarpRoomEntries[];
-#endif
 #ifndef AOS_PC
 extern struct BreakableBlockGraphics sBreakableBlockGraphics[];
 #endif

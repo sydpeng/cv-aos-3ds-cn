@@ -7,6 +7,7 @@
 #include "music.h"
 #include "graphics.h"
 #include "gba/dma.h"
+#include "gba/memory.h"
 #include "structs/ewram.h"
 #include "structs/main.h"
 #include "gba/display.h"
@@ -130,9 +131,8 @@ s32 EventSceneEnding_Update(struct EwramData_EntityData *entity)
             entity->subState++;
             entity->stage = 0;
         } else if (entity->subState == 1) {
-            DMA_FILL_16(3, 0xFFFF, 0x05000000, 32);
-            /* The original DMA source is the literal address 0xFFFF. */
-            DMA_COPY_16(3, 0xFFFF, &gEwramData->bgPalette, 32);
+            DMA_FILL_16(3, 0xFFFF, PALRAM_BASE, 32);
+            DMA_FILL_16(3, 0xFFFF, gEwramData->bgPalette.base[0], 32);
             TextWindow_Begin(37);
             entity->subState++;
             entity->stage = 0;

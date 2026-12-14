@@ -13,6 +13,16 @@ int main(void)
     u8 *lists[] = {p->redSoulList, p->blueSoulList, p->yellowSoulList};
     for (int k = 0; k < 3; ++k)
         memset(lists[k], 0xFF, 4);
+    /* Creaking Skull 的蓝魂编号为 14，库存和拾取使用从 0 开始的索引。 */
+    const int skull = 14;
+    SoulInventory_AddAmountToSoulTotal(SOUL_TYPE_BLUE, skull - 1, 1);
+    SoulList_Insert(SOUL_TYPE_BLUE, skull - 1);
+    assert(SoulInventory_GetSoulTotal(SOUL_TYPE_BLUE, skull - 1) == 1);
+    assert(SoulInventory_GetSoulTotal(SOUL_TYPE_BLUE, skull - 2) == 0);
+    assert(p->blueSoulList[0] == skull && p->blueSoulList[1] == 0xFF);
+    assert(p->redSoulList[0] == 0xFF && p->yellowSoulList[0] == 0xFF);
+    memset(p->blueSoulList, 0xFF, 4);
+
     for (int k = 0; k < 3; ++k)
     {
         u8 *list = lists[k];

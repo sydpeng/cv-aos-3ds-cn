@@ -55,3 +55,47 @@ clean:
 check: $(TARGET).3dsx
 	python3 tests/check_linked_data.py
 	$(MAKE) -C tests test
+
+# 独立 Boss 回归包。替换文件存档及玩家受伤模块，不覆盖正式目标。
+BOSS_QA := $(BUILD)/boss_qa
+BOSS_OBJS := $(filter-out $(BUILD)/port/save_store.o $(BUILD)/src/player/player_core.o $(BUILD)/src/main.o,$(OBJS))
+.PHONY: boss-qa
+boss-qa: $(BOSS_QA).3dsx
+
+BOSS_WRAPS := GameModeResetUpdate Enemy_CheckHitPlayer Enemy_DropRewards SoulPickup_Create Pickup_Collect Player_RestoreHPAndMP
+$(BOSS_QA).3dsx: $(BOSS_OBJS) tests/boss_qa.c src/player/player_core.c src/main.c Makefile port/port_assets.ld
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/main.c -o $(BOSS_QA)_main.o
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/player/player_core.c -o $(BOSS_QA)_player.o
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c tests/boss_qa.c -o $(BOSS_QA).o
+	$(CC) $(subst $(TARGET).map,$(BOSS_QA).map,$(LDFLAGS)) $(foreach hook,$(BOSS_WRAPS),-Wl,--wrap=$(hook)) -o $(BOSS_QA).elf $(BOSS_OBJS) $(BOSS_QA)_main.o $(BOSS_QA)_player.o $(BOSS_QA).o $(LIBS) -Wl,-T,port/port_assets.ld
+	$(3DSXTOOL) $(BOSS_QA).elf $@
+
+.PHONY: check-boss-qa
+check-boss-qa: boss-qa all
+	$(NM) $(BOSS_QA).elf | grep -q ' T BossQA_RecordHit$$'
+	$(NM) $(BOSS_QA).elf | grep -q ' T __wrap_GameModeResetUpdate$$'
+	! grep -Fq '$(BUILD)/port/save_store.o' $(BOSS_QA).map
+	grep -Fq '$(BUILD)/port/save_store.o' $(TARGET).map
+	! $(NM) $(TARGET).elf | grep -E 'BossQA_|__wrap_GameModeResetUpdate'
+
+# 传送回归包仅使用内存存档，保留正式版输入和传送逻辑。
+WARP_QA := $(BUILD)/warp_qa
+WARP_OBJS := $(filter-out $(BUILD)/port/save_store.o,$(OBJS))
+.PHONY: warp-qa check-warp-qa
+warp-qa: $(WARP_QA).3dsx
+
+$(WARP_QA).3dsx: $(WARP_OBJS) $(WARP_QA).o Makefile port/port_assets.ld
+	$(CC) $(subst $(TARGET).map,$(WARP_QA).map,$(LDFLAGS)) -Wl,--wrap=GameModeResetUpdate -Wl,--wrap=GameModeInGameUpdate -o $(WARP_QA).elf $(WARP_OBJS) $(WARP_QA).o $(LIBS) -Wl,-T,port/port_assets.ld
+	$(3DSXTOOL) $(WARP_QA).elf $@
+
+$(WARP_QA).o: tests/warp_qa.c Makefile
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+check-warp-qa: warp-qa all
+	$(NM) $(WARP_QA).elf | grep -q ' T __wrap_GameModeResetUpdate$$'
+	$(NM) $(WARP_QA).elf | grep -q ' T __wrap_GameModeInGameUpdate$$'
+	! grep -Fq '$(BUILD)/port/save_store.o' $(WARP_QA).map
+	grep -Fq '$(BUILD)/port/save_store.o' $(TARGET).map
+	! $(NM) $(TARGET).elf | grep -E '__wrap_GameMode(Reset|InGame)Update'
+	python3 tests/check_linked_data.py

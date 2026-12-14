@@ -1,5 +1,6 @@
 """Check that packing the port preserves the compiled menu transition table."""
 import os
+import struct
 from pathlib import Path
 import subprocess
 
@@ -65,3 +66,35 @@ expected = b"".join(addresses[f"RollerVariant{i}_Update"].to_bytes(4, "little") 
 if symbol_bytes(elf, "nativeRollerUpdates") != expected:
     raise SystemExit("Incorrect roller callbacks")
 print("All 3 roller variants reference native callbacks")
+
+# Global IDs are one-based. The two biased bases are indexed after subtracting one.
+for family, base, count, stride, sheet in (("Consumable", 0, 32, 16, 0),
+                                           ("Weapon", 32, 59, 28, 1),
+                                           ("Armor", 91, 45, 20, 2)):
+    symbol = f"s{family}Info"
+    records = symbol_bytes(elf, symbol)
+    if len(records) != count * stride:
+        raise SystemExit(f"Unexpected {symbol} size")
+    if base and addresses[symbol + "ByGlobalId"] + base * stride != addresses[symbol]:
+        raise SystemExit(f"Incorrect global ID base for {family}")
+    for index in range(count):
+        icon, palette = records[index * stride + 2:index * stride + 4]
+        if (icon - 1) // 64 != sheet or palette >= 16:
+            raise SystemExit(f"Invalid icon or palette for item {base + index + 1}")
+    if addresses[f"sItemIconSheet{sheet}"] != addresses["gRom"] + 0x1C5E00 + sheet * 0x2004:
+        raise SystemExit(f"Incorrect icon sheet for {family}")
+print("All 136 item records and 3 icon sheets checked")
+
+warps = list(struct.iter_unpack("<hhI", symbol_bytes(elf, "sWarpRoomEntries")))
+cells = symbol_bytes(elf, "sMapCellRoomInfo")
+rooms = ("sCorridor01", "sDanceHall17", "sQuarters21", "sTopFloor25",
+         "sClockTower16", "sChapel12", "sReservoir40", "sArena22")
+if len(warps) != len(rooms) + 1 or warps[-1] != (0, 0, 0):
+    raise SystemExit("Invalid warp table length or terminator")
+for (x, y, target), room in zip(warps, rooms):
+    pos = struct.unpack_from("<H", symbol_bytes(elf, room), 0x22)[0]
+    cell = struct.unpack_from("<H", cells, 2 * (64 * y + x))[0]
+    if (target != addresses[room] or (x, y) != (pos & 127, (pos >> 7) & 127)
+            or not cell & 0x4000 or cell & 63 != int(room[-2:])):
+        raise SystemExit(f"Incorrect warp destination for {room}")
+print("All 8 warp destinations match native rooms and map cells")

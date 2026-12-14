@@ -17,14 +17,14 @@ EWRAM_BASE = 0x02000000
 IWRAM_BASE = 0x03000000
 
 # 非资产符号（libm/libc 等），应从资产列表排除
-NON_ASSET = {'sinf', 'sin', 'cosf', 'cos', 'sqrtf', 'sqrt', 'atan2f', 'atan2',
+NON_ASSET = {'sWarpRoomEntries', 'sinf', 'sin', 'cosf', 'cos', 'sqrtf', 'sqrt', 'atan2f', 'atan2',
              'powf', 'pow', 'sprintf', 'strlen', 'strcpy', 'strcmp', 'strncpy',
              'strcat', 'strchr', 'strstr', 'strtok', 'strtod', 'strtol'}
 
 # linker.ld 中的计算别名（不是真实地址，而是对其他符号的表达式）
 COMPUTED_ALIASES = {
-    'sArmorInfoByGlobalId': 'sArmorInfo - 32 * 0x1C',
-    'sWeaponInfoByGlobalId': 'sWeaponInfo - 91 * 0x14',
+    'sArmorInfoByGlobalId': 'sArmorInfo - 91 * 0x14',
+    'sWeaponInfoByGlobalId': 'sWeaponInfo - 32 * 0x1C',
 }
 
 

@@ -93,6 +93,10 @@ void AgbMain(void)
                 DMA_COPY_16(3, &hBlankEffect->hBlankBuffer[hBlankEffect->currentBuffer], hBlankEffect->destReg, hBlankEffect->writeSize);
             }
 
+#if defined(AOS_3DS) && !defined(AOS_PC)
+            aos_set_win1_lines(hBlankEffect->enabled && hBlankEffect->destReg == (void *)REG_WIN1H &&
+                               hBlankEffect->writeSize == 2 ? hBlankEffect->hBlankBuffer[hBlankEffect->currentBuffer] : NULL);
+#endif
             DmaQueue_Process();
             BgCmdBuffer_TransferToVram();
             Palette_TransferToPalram();
@@ -467,6 +471,12 @@ u32 SoftResetCheck(void)
     u32 result;
 
     result = 0;
+
+#ifdef AOS_BOSS_QA
+    if (gEwramData->gameMode != GAME_MODE_RESET &&
+        (gEwramData->inputData.heldInput & (KEY_START | KEY_SELECT)) == (KEY_START | KEY_SELECT))
+        return 1;
+#endif
 
     if (gEwramData->softResetSkipOnce)
     {

@@ -21,6 +21,7 @@
  * Generated from the ROM (0x0850e968-0x0850ef38). Zero fields are left out.
  */
 #include "types.h"
+#include "doors.h"
 #include "structs/ewram.h"
 #include "data/rooms.h"
 #include "constants/enemy_ids.h"
@@ -798,4 +799,17 @@ struct RoomDefinition **sAreaRoomTables[] = {
     [AREA_TOP_FLOOR] = sTopFloorRooms,
     [AREA_FORBIDDEN] = sForbiddenRooms,
     [AREA_REALM] = sRealmRooms,
+};
+
+/* Preserve the saved warp bit order. Room_Load needs native pointers throughout. */
+struct WarpRoomEntry sWarpRoomEntries[] = {
+    { 2, 20, &sCorridor01 },
+    { 4, 15, &sDanceHall17 },
+    { 17, 12, &sQuarters21 },
+    { 31, 11, &sTopFloor25 },
+    { 39, 15, &sClockTower16 },
+    { 42, 18, &sChapel12 },
+    { 24, 29, &sReservoir40 },
+    { 11, 28, &sArena22 },
+    { 0, 0, NULL },
 };

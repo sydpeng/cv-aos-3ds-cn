@@ -1526,7 +1526,6 @@ sVerticalPlatformVariants = gRom + 0x5264D0;
 sWaiterSkeletonGfx = gRom + 0x1E4194;
 sWaiterSkeletonSpriteSheet = gRom + 0x2393E0;
 sWarpLightPaletteSteps = gRom + 0x1185F8;
-sWarpRoomEntries = gRom + 0x525FBC;
 sWarpRoomGfx = gRom + 0x2052F0;
 sWarpRoomPalette = gRom + 0x119E14;
 sWarpRoomSpriteSheet = gRom + 0x257BD8;
@@ -1560,5 +1559,5 @@ sZombieSoldierSpriteSheet = gRom + 0x2215C4;
 sZombieSpriteSheet = gRom + 0x2178B8;
 
 /* 计算别名 */
-sArmorInfoByGlobalId = sArmorInfo - 32 * 0x1C;
-sWeaponInfoByGlobalId = sWeaponInfo - 91 * 0x14;
+sArmorInfoByGlobalId = sArmorInfo - 91 * 0x14;
+sWeaponInfoByGlobalId = sWeaponInfo - 32 * 0x1C;

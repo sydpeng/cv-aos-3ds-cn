@@ -1509,7 +1509,6 @@
 #define sWaiterSkeletonGfx (*( u8 (*)[])(gRom + 0x1E4194))
 #define sWaiterSkeletonSpriteSheet (*( u8 (*)[])(gRom + 0x2393E0))
 #define sWarpLightPaletteSteps (*( u8 (*)[])(gRom + 0x1185F8))
-#define sWarpRoomEntries (*( struct WarpRoomEntry (*)[])(gRom + 0x525FBC))
 #define sWarpRoomGfx (*( u8 (*)[])(gRom + 0x2052F0))
 #define sWarpRoomPalette (*( u8 (*)[])(gRom + 0x119E14))
 #define sWarpRoomSpriteSheet (*( u8 (*)[])(gRom + 0x257BD8))
@@ -1557,6 +1556,6 @@
 #define sText12Font (( u8 (*)[14] )(gRom + 0x50A136))
 #define sText8Font (( u8 (*)[10] )(gRom + 0x509876))
 #define sTriggerZoneTriggerFuncs (*( void (* (*)[])(struct EwramData_EntityData *, struct TriggerZoneTrigger *) )(gRom + 0x526208))
-#define sArmorInfoByGlobalId ((u8 *)(sArmorInfo) - 32 * 0x1C)
-#define sWeaponInfoByGlobalId ((u8 *)(sWeaponInfo) - 91 * 0x14)
+#define sArmorInfoByGlobalId ((u8 *)(sArmorInfo) - 91 * 0x14)
+#define sWeaponInfoByGlobalId ((u8 *)(sWeaponInfo) - 32 * 0x1C)
 #endif

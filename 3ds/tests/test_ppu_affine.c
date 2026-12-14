@@ -104,6 +104,15 @@ int main(void) {
     memcpy(gRom + 0x528610, &original, 4);
     memcpy(gRom + 0x528614, archer, sizeof(archer));
     memcpy(gRom + 0x528620, &original, 4);
+    /* Dump 19: only the first word of each Skull Millione variant is a pointer. */
+    const u32 skullSheets[] = {0x0824A8E0, 0x0824A334, 0x0824A334};
+    for (unsigned i = 0; i < 3; ++i) {
+        u8 *record = gRom + 0x52883C + i * 20;
+        memcpy(record, &skullSheets[i], 4);
+        for (unsigned j = 4; j < 20; j += 4)
+            memcpy(record + j, &original, 4);
+    }
+    memcpy(gRom + 0x528878, &original, 4);
     /* 在各表两侧放入看似地址的普通数据，防止扩大扫描范围。 */
     static const struct { u32 start, count; } tables[] = {
         {0x5265F8, 4}, /* LegionWalkingCorpsePoints */
@@ -126,7 +135,37 @@ int main(void) {
     for (unsigned i = 0; i < sizeof(tables) / sizeof(*tables); ++i)
         for (unsigned j = 0; j < tables[i].count + 2; ++j)
             memcpy(gRom + tables[i].start - 4 + 4 * j, &original, 4);
+    /* Graham 头部 (-4,-49,8,8) 编码为 0x0808CFFC。 */
+    const u8 head[] = {0xFC, 0xCF, 8, 8};
+    const u8 fire[] = {0xEA, 0xFC, 32, 8}; /* 0x0820FCEA 同样落入 ROM 地址范围。 */
+    memcpy(gRom + 0x253888, head, sizeof(head));
+    memcpy(gRom + 0x2538D8, fire, sizeof(fire));
+    const unsigned ending[] = {0x526848, 0x5268A0, 0x5268AC, 0x5268B4, 0x526924, 0x52694C};
+    for (unsigned i = 0; i < sizeof(ending) / sizeof(*ending); ++i) {
+        memcpy(gRom + ending[i], &original, 4);
+        memcpy(gRom + ending[i] + 4, &original, 4);
+    }
+    for (unsigned i = 0; i < 8; ++i) {
+        u32 frame = 0x080E1070 + i * 16;
+        memcpy(gRom + 0xE10F4 + i * 16, &frame, 4);
+    }
     remap_rom_pointers();
+    for (unsigned i = 0; i < 8; ++i) {
+        u32 frame;
+        memcpy(&frame, gRom + 0xE10F4 + i * 16, 4);
+        if (frame != (u32)(uintptr_t)(gRom + 0xE1070 + i * 16)) return 1;
+    }
+    for (unsigned i = 0; i < sizeof(ending) / sizeof(*ending); ++i) {
+        u32 pointer;
+        memcpy(&pointer, gRom + ending[i], 4);
+        if (pointer != (u32)(uintptr_t)(gRom + 0x1AA53C) ||
+            memcmp(gRom + ending[i] + 4, &original, 4)) return 1;
+    }
+    if (memcmp(aos_rom_payload(gRom + 0x253888), head, sizeof(head)) ||
+        memcmp(aos_rom_payload(gRom + 0x2538D8), fire, sizeof(fire))) {
+        fprintf(stderr, "Graham head or projectile box changed after ROM remapping\n");
+        return 1;
+    }
     u32 mapped;
     memcpy(&mapped, gRom + 0x119524, 4);
     if (mapped != (u32)(uintptr_t)(gRom + 0x1F42A4) ||
@@ -155,6 +194,17 @@ int main(void) {
     }
     if (memcmp(gRom + 0x528610, &original, 4) ||
         memcmp(gRom + 0x528620, &original, 4)) return 1;
+    for (unsigned i = 0; i < 3; ++i) {
+        const u8 *record = gRom + 0x52883C + i * 20;
+        memcpy(&mapped, record, 4);
+        if (mapped != (u32)(uintptr_t)(gRom + (skullSheets[i] - 0x08000000u))) {
+            fprintf(stderr, "Skull Millione variant %u: unmapped sheet %08x\n", i, mapped);
+            return 1;
+        }
+        for (unsigned j = 4; j < 20; j += 4)
+            if (memcmp(record + j, &original, 4)) return 1;
+    }
+    if (memcmp(gRom + 0x528878, &original, 4)) return 1;
     for (unsigned i = 0; i < 5; ++i) {
         memcpy(&mapped, gRom + 0x5251CC + 8 * i, 4);
         if (mapped != (u32)(uintptr_t)(gRom + (scripts[i] - 0x08000000u))) {
@@ -245,6 +295,63 @@ int main(void) {
         pixel("map bottom boundary", 0, 1, 0);
     }
 
+    /* 对照原合成路径，逐像素核对旋转、裁剪、亮度和半透明 OBJ。 */
+    extern int ppu_force_composite;
+    static u32 expected_frame[240 * 160];
+    setup(2, 1, 1);
+    memset(gVram + 64, 7, 64);
+    reg16(0x4A, 0x3F);
+    reg16(0x22, 96);
+    reg16(0x24, (u16)-130);
+    reference(2, (u32)-128, 0);
+    for (int step = 0; step < 5; ++step) {
+        if (step == 1) memset(gVram + 0x4000, 1, 1024);
+        if (step == 2) gVram[64] = 3;
+        if (step == 3) gPalram[14] = 5;
+        if (step == 4) reg16(0x0C, (8 << 8) | (1 << 14));
+        reg16(0, 0x8401);
+        ppu_force_composite = 1;
+        ppu_render();
+        memcpy(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame));
+        ppu_force_composite = 0;
+        ppu_render();
+        if (memcmp(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame))) {
+            fprintf(stderr, "affine cache step %d differs from composite\n", step);
+            return 1;
+        }
+    }
+    for (int bg = 2; bg <= 3; ++bg) {
+        setup(bg, 0, 1);
+        memset(gOam, 0, sizeof(gOam));
+        for (int i = 1; i < 128; ++i) gOam[i * 8 + 1] = 2;
+        gOam[1] = 4;
+        memset(gVram + 0x10000, 0x11, 32);
+        gPalram[514] = 12;
+        unsigned display = (bg - 1) | (1 << (8 + bg)) | 0x3000;
+        reg16(0x22 + (bg - 2) * 16, 73);
+        reg16(0x24 + (bg - 2) * 16, (u16)-64);
+        reg16(0x40, 0x0377);
+        reg16(0x44, 0x0080);
+        reg16(0x48, 0x3F);
+        reg16(0x4A, 0x3F ^ (1 << bg));
+        reg16(0x52, 0x0808);
+        reg16(0x54, 8);
+        for (int effect = 0; effect < 4; ++effect) {
+            reg16(0x50, (effect << 6) | (1 << (8 + bg)) | (effect >= 2 ? 1 << bg : 0));
+            reg16(0, display | 0x8000);
+            ppu_force_composite = 1;
+            ppu_render();
+            memcpy(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame));
+            ppu_force_composite = 0;
+            ppu_render();
+            if (memcmp(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame))) {
+                fprintf(stderr, "affine BG%d effect %d differs from composite\n", bg, effect);
+                return 1;
+            }
+        }
+    }
+    memset(gOam, 0, sizeof(gOam));
+
     setup(3, 0, 0);
     reference(3, 5 * 256, 0);
     ppu_render();
@@ -286,6 +393,44 @@ int main(void) {
     reg16(0x52, 0x0808);
     ppu_render();
     pixel("BG2 blended with backdrop", 3, 0, 7);
+
+    /* 地下水域：BG2 下方依次有 OBJ、BG1 和底色，调色板与权重逐帧变化。 */
+    setup(2, 0, 0);
+    memset(gOam, 0, sizeof(gOam));
+    for (int i = 1; i < 128; ++i) gOam[i * 8 + 1] = 2;
+    reg16(0, 0x1600);
+    reg16(10, (9 << 8) | 3);
+    reg16(12, 8 << 8);
+    reg16(0x52, 0x0808);
+    gVram[0] = gVram[1] = 0x22;
+    gVram[0x4800] = 1;
+    gVram[32] = 0x44;
+    gVram[0x10000] = 1;
+    gOam[5] = 8;
+    gPalram[514] = 12;
+    reg16(0x50, 0x1A44);
+    ppu_render();
+    pixel("water over OBJ", 0, 0, 7);
+    pixel("water over BG1", 1, 0, 3);
+    pixel("water excludes backdrop", 2, 0, 2);
+    gPalram[8] = 8;
+    reg16(0x52, 0x1008);
+    ppu_render();
+    pixel("water cache refresh", 1, 0, 9);
+    for (int step = 0; step <= 16; ++step) {
+        reg16(0x50, step == 0 ? 0x3F44 : (step & 1 ? 0xBF : 0xFF));
+        reg16(0x54, step);
+        gOam[5] = (step & 3) << 2;
+        ppu_force_composite = 1;
+        ppu_render();
+        memcpy(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame));
+        ppu_force_composite = 0;
+        ppu_render();
+        if (memcmp(expected_frame, ppu_get_framebuffer(), sizeof(expected_frame))) {
+            fprintf(stderr, "water/OBJ fade step %d differs from composite\n", step);
+            return 1;
+        }
+    }
 
     setup(2, 0, 0);
     reg16(0, 0x0300); /* Mode 0，BG0 在 BG1 上面 */
@@ -366,6 +511,16 @@ int main(void) {
     pixel("WIN0 priority", 3, 0, 2);
     pixel("WIN0 right edge", 6, 0, 4);
     pixel("WIN0 vertical edge", 3, 2, 4);
+    const s16 circle[160] = {0x0203, 0x0104};
+    aos_set_win1_lines(circle);
+    ppu_render();
+    pixel("circle narrow row", 1, 0, 4);
+    pixel("circle center", 2, 0, 0);
+    pixel("circle wide row", 1, 1, 0);
+    pixel("WIN0 above circle", 3, 1, 2);
+    aos_set_win1_lines(NULL);
+    ppu_render();
+    pixel("static WIN1 restored", 1, 0, 0);
     reg16(0x40, 0xEC03);
     ppu_render();
     pixel("wrap left", 0, 0, 2);

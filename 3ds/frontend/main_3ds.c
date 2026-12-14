@@ -15,7 +15,7 @@ static u16 g_topW = 240, g_topH = 400;
 /* 每 60 帧汇总一次，避免逐帧打印干扰计时。 */
 extern unsigned ppu_path_flags;
 extern unsigned char gRegBase[];
-static u64 last_tick, elapsed[7];
+static u64 last_tick, elapsed[7], frame_ticks, work_ticks;
 static unsigned stage;
 static bool timing_ready;
 
@@ -27,16 +27,26 @@ void reset_frame_timing(void) {
 
 void frame_mark(void) {
     u64 now = svcGetSystemTick();
-    if (last_tick && stage < 7) elapsed[stage] += now - last_tick;
+    if (last_tick && stage < 7) {
+        elapsed[stage] += now - last_tick;
+        frame_ticks += now - last_tick;
+        if (stage == 5) work_ticks = frame_ticks;  /* 尚未等待 VBlank */
+    }
     ++stage;
     last_tick = now;
 }
 
 static void record_present(void) {
-    static unsigned frames;
+    static unsigned frames, over_budget, work_over;
+    static u64 peak;
+    if (frame_ticks > peak) peak = frame_ticks;
+    if (frame_ticks * 10 > 167ULL * CPU_TICKS_PER_MSEC) ++over_budget;
+    if (work_ticks * 10 > 167ULL * CPU_TICKS_PER_MSEC) ++work_over;
+    frame_ticks = work_ticks = 0;
     if (!timing_ready || stage != 7) {
         timing_ready = true;
-        frames = 0;
+        frames = over_budget = work_over = 0;
+        peak = 0;
         memset(elapsed, 0, sizeof(elapsed));
     } else if (++frames == 60) {
         double ms[7], total = 0;
@@ -49,10 +59,13 @@ static void record_present(void) {
                "Game+input %5.2f  PPU %5.2f        \n"
                "OBJ+win %5.2f BG %5.2f FX %5.2f    \n"
                "Copy %5.2f Submit %5.2f Wait %5.2f   \n"
-               "DISP %04X BLDCNT %04X Path %02X    ",
+               "DISP %04X BLDCNT %04X Path %02X    \n"
+               "Peak %5.2f  >16.7ms %2u/60 Work %2u/60 ",
                1000 / total, total, ms[0], ms[1]+ms[2]+ms[3],
-               ms[1], ms[2], ms[3], ms[4], ms[5], ms[6], regs[0], regs[0x50 / 2], ppu_path_flags);
-        frames = 0;
+               ms[1], ms[2], ms[3], ms[4], ms[5], ms[6], regs[0], regs[0x50 / 2], ppu_path_flags,
+               (double)peak / CPU_TICKS_PER_MSEC, over_budget, work_over);
+        frames = over_budget = work_over = 0;
+        peak = 0;
         memset(elapsed, 0, sizeof(elapsed));
     }
     stage = 0;

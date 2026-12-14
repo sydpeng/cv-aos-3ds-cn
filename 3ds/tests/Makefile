@@ -9,7 +9,7 @@ test: $(TARGET)
 
 $(TARGET): test_ppu_affine.c ../port/port_ppu.c ../port/port_rom.c ../port/aos_memory.h ../include/types.h ../include/gba/display.h ../include/gba/memory.h
 	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) test_ppu_affine.c ../port/port_ppu.c ../port/port_rom.c -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -DAOS_PPU_TEST test_ppu_affine.c ../port/port_ppu.c ../port/port_rom.c -o $@
 
 LZTEST = ../build/tests/test_lz77
 .PHONY: test-lz77
@@ -75,3 +75,13 @@ test-lifecycle: $(LIFETEST)
 $(LIFETEST): test_lifecycle.c fakes/3ds.h ../frontend/lifecycle.c ../frontend/lifecycle.h ../frontend/debug_tools.h
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Ifakes test_lifecycle.c ../frontend/lifecycle.c -o $@
+
+PLATFORMTEST = ../build/tests/test_platform
+.PHONY: test-platform
+test: test-platform
+test-platform: $(PLATFORMTEST)
+	./$(PLATFORMTEST)
+
+$(PLATFORMTEST): test_platform.c ../src/player/player_core.c ../include/player_physics.h ../include/structs/ewram.h
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -DAOS_3DS -ffunction-sections -fno-sanitize-recover=undefined $(SOUL_LDFLAGS) test_platform.c ../src/player/player_core.c -o $@

@@ -76,6 +76,15 @@ void remap_rom_pointers(void) {
     remap_data_range(0x5254FC, 0x525500);
     /* 只转换指针表，表间的关节坐标、角度和动画帧保留原值。 */
     remap_data_range(0x5265F8, 0x526608); /* sLegionWalkingCorpsePoints */
+    /* Chaos 结局：两组粒子帧、对应的帧表指针和六步渐变。只转换指针字段。 */
+    for (u32 i = 0; i < 6; ++i) {
+        u32 offset = i * 8;
+        remap_data_range(0x526848 + offset, 0x52684C + offset);
+        remap_data_range(0x526878 + offset, 0x52687C + offset);
+        remap_data_range(0x526924 + offset, 0x526928 + offset);
+    }
+    remap_data_range(0x5268AC, 0x5268B0);
+    remap_data_range(0x5268B4, 0x5268B8);
     /* 对话表跳过首字计数。9 组窗口资源各含图块、调色板和背景元数据指针。 */
     remap_data_range(0x5269E0, 0x5269FC); /* sConversationTextTable.lists */
     remap_data_range(0x526C78, 0x526CE4); /* sTextWindowGfx */
@@ -94,5 +103,10 @@ void remap_rom_pointers(void) {
     /* Skull Archer 三种射击模式指向 ROM 中的帧号和高度序列。 */
     remap_data_range(0x528614, 0x528620);
     remap_data_range(0x5286C8, 0x5286DC); /* sMinotaurAxeFrames */
+    /* Skull Millione、Cagnazzo、Lubicant：每个 0x14 字节记录仅首字为精灵表指针。 */
+    for (u32 i = 0; i < 3; ++i) {
+        u32 sheet = 0x52883C + i * 0x14;
+        remap_data_range(sheet, sheet + 4);
+    }
 }
 #endif

@@ -33,6 +33,7 @@ static inline void *aos_rom_data_pointer(void *pointer) {
 
 #if defined(AOS_3DS) && !defined(AOS_PC)
 void *aos_rom_payload(const void *pointer);
+void aos_set_win1_lines(const s16 *lines);
 
 /* 只有类型 0 的像素紧跟帧头。压缩资源和帧表在 +4 处保存已重映射的指针。 */
 static inline void *aos_obj_frame_data(void *resource) {
