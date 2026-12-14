@@ -1,5 +1,39 @@
 # M1.1 Boss 房间检查（2026-12-13）
 
+## 2026-12-14 · profile20 实机结果和 profile21 大骷髅掉落对照
+
+profile20 实机确认 Graham 与 Chaos 均可击杀并进入结局动画。击杀 Creaking Skull 后，本场只掉落了 HP/MP 回复球，未掉落蓝色守护魂。拾取回复球后魂列表保持不变，符合预期。结合 profile19 已通过的 Legion、Death，五场均已有实机击杀记录。
+
+大骷髅在击杀后分别处理两种奖励。`Enemy_DropRewards` 随机决定是否生成蓝色守护魂，编号为 14，库存索引为 13。`BossRecoveryPickup_Spawn` 另外生成落地的彩色回复球，拾取时只恢复 HP/MP。测试角色有生命保护，满血时回复效果不明显。
+
+profile21 Boss 包在 Creaking Skull 选项提供两种进入方式。按 A 保留随机掉落。按住 R 再按 A，在原本没有生成魂时补生成一个相同的魂拾取物，保留碰撞、入库和装备流程。不会重复发放已经自然掉落的魂。下屏分别显示掉落结果、拾取后的持有数量和回复球状态。重选会清空本场进度，应在同场打开 SOUL SET 的蓝色栏查看。
+
+Azahar 2127.1 通过按键回放完成两次击杀。普通模式本次显示 No drop，拾取彩球后显示 HP / MP restored，蓝魂列表为空。必掉模式显示 Test drop，蓝魂自动入库后显示 Blue #14 Owned 1，此时地上仍有彩球。捡球后蓝魂仍在，能装备并按 R 发动。两次日志均未检出 Unmapped、BAD TARGET、Fatal 或 abort。本次魂列表异常疑点已关闭。大骷髅守护魂的入库、装备和发动仅在 Azahar 中验证通过。正式版保持 profile20 掉落逻辑。
+
+## 2026-12-14 · profile20 受击判定与 Chaos 结局
+
+profile19 实机回归中，Legion 和 Death 均可击杀，未发现问题。Graham 第一形态出现双方无法造成伤害的反馈，Chaos 击杀后崩溃。Creaking Skull 尚未实机测试。
+
+### Graham
+
+头部 8×8 和散射火球 32×8 的碰撞框按小端读取分别是 `0x0808CFFC` 和 `0x0820FCEA`，恰好符合 ROM 地址转换条件。现在从原始数据副本读取帧碰撞框，继续使用转换后的指针定位帧。保留原始弱点大小和传送时的无敌窗口。
+
+Azahar 2127.1 通过按键回放跳斩，未注入伤害。下屏记录第一形态 HP 从 1328 降至 1285 再到 1242，火球命中计数增加到 8。测试包保持生命保护，玩家 HP 不下降。实机请在 Graham 显形后短跳攻击头部，看下屏 Graham I HP 的变化，再观察 Fireball hits 和 Last damage。正式版未加入这些计数或生命保护。
+
+### Chaos
+
+SD 卡第 18 号 ARM11 转储对应 profile19 Boss 包，已核对 SHA-256。PC `0x001D85CC` 落在 Room_LoadAtCamera，LR `0x001A38C0` 返回 RoomJump_Update。寄存器 R4 对应 sRealm40，R1 为零。结局房间由脚本延迟加载背景，切换时没有 BG1 尺寸。现在先将镜头归零，提供空白单屏元数据供实体、滚动和碰撞查询，再由脚本装入实际背景。
+
+只修复首个空指针后，模拟器能显示城堡，但日志仍有未映射读写。已补齐结局粒子帧和渐变表指针转换，并用调色板缓冲区填充替代硬编码地址。诊断包通过受击回调加速两阶段击杀，经 Realm 20 → 22 → 40 进入 Yoko 对话。回放未检出 Unmapped、BAD TARGET、Fatal 或 abort。交付包不含加速逻辑。后续实机已确认正常击杀并进入结局动画。
+
+## 2026-12-14 · profile19 Boss 实机测试包
+
+在 `3ds` 目录执行 `make boss-qa` 生成 `build/boss_qa.3dsx`，执行 `make check-boss-qa` 检查正式版与测试版链接隔离。发布文件为 `cv_aos_profile19_boss.3dsx`。可与正式版并存，沿用同目录或 SD 卡根目录的 `aos.gba`。测试版只使用临时内存，未链接文件存档模块。退出或重选后本场进度丢弃。
+
+启动时上屏为黑色，下屏用方向键上下选择 Legion、Death、Graham、Chaos 或 Creaking Skull，按 A 进房。START + SELECT 返回列表，按 A 可重试。Graham 对话可按 START 跳过。角色固定为 50 级，普通战斗伤害保留数字和击退，HP 保持满值。下屏 Hits 统计受击，Last damage 显示最近一次伤害。不注入 Boss 伤害，不跳过形态转换。
+
+Azahar 2127.1 同一次启动中依次进入 Chaos、大骷髅、Legion、死神和 Graham。观察到挥剑、受击和多次返回选关。Graham 第 9 次命中显示 102 点伤害，HP 仍为 908。日志未发现 Unmapped、BAD TARGET、Fatal 或 abort。死神开场一个窗口约 55.2 FPS，建议实机重点观察持镰阶段及 Legion 完整外壳近身战，记录下屏 FPS、PPU 和 Work。本次未完整击杀全部 Boss，实机待测。
+
 ## profile16 追加 Azahar 实测
 
 使用独立测试包从主档副本的内存数据指定出生点，禁用存档提交。每帧检查玩家 HP，

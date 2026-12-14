@@ -1,6 +1,23 @@
 # 进度复盘 / Progress Handoff
 
-> 2026-12-13 交接请先读[当前进度](../STATUS.md)、[复盘与排障](DEBUGGING_REVIEW.md)和[下一步计划](../ROADMAP.md)。实机基线为 profile14，M1.1 P0 六项通过。profile15–16 的 [Boss 回归](BOSS_REVIEW.md) 已完成两轮 Azahar 定点测试。下次从 profile16 实机复测和 M1.2 固定路线计时开始。
+## 2026-12-14 交接 · profile17–24
+
+**当前停在 M1.2。** profile24 实机已通过 8 个传送点及全部出房战斗，关闭 19 号转储。保留 profile16 作为早期性能对照。下一轮从 profile24 传送室开始实机测帧。
+
+| 版本 | 当日结果 |
+|---|---|
+| 17–18 | 优化仿射背景、窗口、亮度和水面混色。Azahar 地下水域样本从 29.9 提升到 59.8 FPS，Legion 完整外壳近身样本从 53.6–54.4 提升到 59.8 FPS。实机水面和连续换房正常，未测全程帧率 |
+| 19–21 | 实机确认 6 艘船均可站立，Legion、Death、Graham、Chaos 和 Creaking Skull 均可击杀。大骷髅实机只掉回复球，守护魂入库、装备和发动由 Azahar 对照验证 |
+| 22 | 校验 136 条物品记录、3 张图标表和 8 个传送目的地。实机固定道具、装备图标和 SELECT 原版圆形定位通过 |
+| 23–24 | 独立包临时激活 8 个点并隔离存档。修复斗技场出门加载 Skull Millione 的崩溃。实机 8 间传送房出门后怪物加载和战斗均正常 |
+
+### 下次从这里继续
+
+1. 用独立传送包比较房内、地图、动画和出房战斗。模拟器房内约 20–30 FPS，需实机确认。记录下屏 Work、Wait、Peak 和 PPU 总耗时。
+2. 同机复测 Legion、水面、房间名及明暗过渡，补测 Cagnazzo 和 Lubicant。先完成 2D 性能基线，再启动 M1.3。
+3. M1.3 评估上屏裸眼 3D 的性能代价。START 暂停菜单及子页面保持 2D，检查文字重影及退出后的景深恢复。M2 下屏菜单迁移方案尚未定案。
+
+在仓库根目录运行 `make -C 3ds check check-boss-qa check-warp-qa`。正式版为 `3ds/cv_aos_3ds.3dsx`，独立包为 `3ds/build/boss_qa.3dsx` 和 `3ds/build/warp_qa.3dsx`。实机包校验值和场景数据见[当前进度](../STATUS.md)，另见[排障记录](DEBUGGING_REVIEW.md)、[Boss 回归](BOSS_REVIEW.md)和[路线图](../ROADMAP.md)。
 
 ## 2026-12-05 历史快照
 
