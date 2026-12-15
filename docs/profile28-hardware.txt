@@ -1,0 +1,3 @@
+Julius frames=1800 fps=59.83 work=4.22 maxWork=8.28 peak=16.72 slow=0 worst=1010 hits=8 changes=0 dual=0 attacks=842 water=0 room=6 red=0 blue=0
+Water frames=1200 fps=59.83 work=5.31 maxWork=8.23 peak=16.74 slow=0 worst=1116 hits=0 changes=0 dual=979 attacks=0 water=979 room=1 red=979 blue=1120
+Rooms frames=10800 fps=59.83 work=4.07 maxWork=7.53 peak=16.75 slow=0 worst=2602 hits=8 changes=54 dual=1452 attacks=0 water=0 room=22 red=2751 blue=5681

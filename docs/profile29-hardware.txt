@@ -1,0 +1,6 @@
+Julius frames=1800 fps=59.83 work=4.35 maxWork=8.72 peak=16.75 slow=0 worst=590 hits=8 changes=0 dual=0 attacks=842 water=0 room=6 red=0 blue=0 stereo=29 depth=1
+Water frames=1200 fps=59.83 work=6.12 maxWork=9.53 peak=16.73 slow=0 worst=576 hits=0 changes=0 dual=979 attacks=0 water=979 room=1 red=979 blue=1120 stereo=0 depth=0
+Rooms frames=10800 fps=59.83 work=4.05 maxWork=7.54 peak=16.75 slow=0 worst=4582 hits=8 changes=54 dual=1452 attacks=0 water=0 room=22 red=2751 blue=5681 stereo=0 depth=0
+Julius frames=1800 fps=59.83 work=6.62 maxWork=15.24 peak=16.73 slow=0 worst=1190 hits=8 changes=0 dual=0 attacks=842 water=0 room=6 red=0 blue=0 stereo=1303 depth=4
+Water frames=1200 fps=59.83 work=9.56 maxWork=14.15 peak=16.74 slow=0 worst=396 hits=0 changes=0 dual=979 attacks=0 water=979 room=1 red=979 blue=1120 stereo=1190 depth=4
+Rooms frames=10800 fps=59.83 work=7.39 maxWork=12.35 peak=16.75 slow=0 worst=3802 hits=8 changes=54 dual=1452 attacks=0 water=0 room=22 red=2751 blue=5681 stereo=10520 depth=4

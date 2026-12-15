@@ -1,0 +1,9 @@
+Julius frames=1800 fps=59.83 work=4.30 maxWork=8.41 peak=16.74 slow=0 worst=1010 hits=8 changes=0 dual=0 attacks=842 water=0 room=6 red=0 blue=0 stereo=0 depth=0 sliderMax=0.0000 farPx=0.000 fractional=0
+Water frames=1200 fps=59.83 work=6.12 maxWork=9.51 peak=16.73 slow=0 worst=216 hits=0 changes=0 dual=979 attacks=0 water=979 room=1 red=979 blue=1120 stereo=0 depth=0 sliderMax=0.0000 farPx=0.000 fractional=0
+Rooms frames=10800 fps=59.83 work=4.04 maxWork=7.66 peak=16.75 slow=0 worst=202 hits=8 changes=54 dual=1452 attacks=0 water=0 room=22 red=2751 blue=5681 stereo=0 depth=0 sliderMax=0.0000 farPx=0.000 fractional=0
+Julius frames=1800 fps=59.83 work=7.34 maxWork=15.35 peak=16.75 slow=0 worst=1070 hits=8 changes=0 dual=0 attacks=842 water=0 room=6 red=0 blue=0 stereo=1360 depth=2 sliderMax=0.5000 farPx=2.000 fractional=1059
+Water frames=1200 fps=59.83 work=10.14 maxWork=14.85 peak=16.74 slow=0 worst=456 hits=0 changes=0 dual=979 attacks=0 water=979 room=1 red=979 blue=1120 stereo=1190 depth=2 sliderMax=0.5000 farPx=2.000 fractional=0
+Rooms frames=10800 fps=59.83 work=7.88 maxWork=12.69 peak=16.75 slow=0 worst=2242 hits=8 changes=54 dual=1452 attacks=0 water=0 room=22 red=2751 blue=5681 stereo=10520 depth=2 sliderMax=0.5000 farPx=2.000 fractional=10486
+Julius frames=1800 fps=59.83 work=6.66 maxWork=15.20 peak=16.74 slow=0 worst=1190 hits=8 changes=0 dual=0 attacks=842 water=0 room=6 red=0 blue=0 stereo=1360 depth=4 sliderMax=1.0000 farPx=4.000 fractional=0
+Water frames=1200 fps=59.83 work=9.64 maxWork=14.14 peak=16.73 slow=0 worst=996 hits=0 changes=0 dual=979 attacks=0 water=979 room=1 red=979 blue=1120 stereo=1190 depth=4 sliderMax=1.0000 farPx=4.000 fractional=0
+Rooms frames=10800 fps=59.83 work=7.22 maxWork=12.18 peak=16.75 slow=0 worst=1822 hits=8 changes=54 dual=1452 attacks=0 water=0 room=22 red=2751 blue=5681 stereo=10520 depth=4 sliderMax=1.0000 farPx=4.000 fractional=0

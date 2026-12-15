@@ -4,7 +4,9 @@
 
 把 GBA 经典银河城游戏《恶魔城：晓月圆舞曲》（美版）移植到 Nintendo 3DS，参考 [zelda-tmc-3ds-cn](https://github.com/frilxy/zelda-tmc-3ds-cn) 的移植模式：**反编译源码原生编译 + 自写 GBA→3DS 硬件层**，提供简体中文下屏界面，并支持读取玩家自备的中文 ROM 文本。
 
-**M1.2 性能优化进行中。** profile24 实机已通过全部 8 个传送点及出房战斗回归。地下水域 6 艘船均可站立，固定道具、装备图标、SELECT 原版圆形定位和 [5 场 Boss 击杀](docs/BOSS_REVIEW.md)已通过实机验证。profile25、26 实机复测传送、地下水道、换房、区域名称及明暗过渡均正常。profile27 已完成 Legion 近身、普通怪群和加压怪群的 Azahar 回放，等待实机反馈。全程 60 FPS 尚未确认。详见[项目进度](STATUS.md)和[调试复盘](docs/DEBUGGING_REVIEW.md)。
+**M1.3 裸眼 3D 验证中。** [profile31 可玩版和三档测帧](docs/PROGRESS.md#profile31-实机复测)已通过实机回归。日常游戏仍推荐 profile27。
+
+**M1.2 固定路线实机验收通过。** profile24 实机已通过全部 8 个传送点及出房战斗回归。地下水域 6 艘船均可站立，固定道具、装备图标、SELECT 原版圆形定位和 [5 场 Boss 击杀](docs/BOSS_REVIEW.md)已通过实机验证。profile25、26 实机复测传送、地下水道、换房、区域名称及明暗过渡均正常。profile27 已完成 Legion 近身、普通怪群和加压怪群的 Azahar 回放，战斗及魂器优化已通过实机回归。profile28 [三条实机路线](docs/PROGRESS.md#profile28-实机测帧)均为 59.83 FPS，13,800 帧中工作耗时超过 16.7 ms 的帧数为零。详见[项目进度](STATUS.md)和[调试复盘](docs/DEBUGGING_REVIEW.md)。
 
 > [!IMPORTANT]
 > **法律声明**：本项目是非官方同人移植，与 Konami、任天堂无隶属关系。《恶魔城》及《晓月圆舞曲》相关的游戏内容、美术、音乐、文本等权利归 Konami 等权利人所有。**本仓库不包含任何 ROM、GBA BIOS、游戏素材或游戏文本。** 要运行游戏，你必须自备合法取得的《Castlevania: Aria of Sorrow (USA)》ROM；要玩中文剧情，还需自备已应用中文汉化补丁的 ROM。

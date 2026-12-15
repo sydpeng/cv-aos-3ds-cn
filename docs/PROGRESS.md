@@ -1,8 +1,65 @@
 # 进度复盘 / Progress Handoff
 
+## 2026-12-15 收工记录与下一步
+
+M1.2 固定路线通过。M1.3 以 profile31 为实机对照，已确认滑块、视觉舒适度、存档提示、开关门、地下水域、START 和 HOME。见[问题与解决方案](DEBUGGING_REVIEW.md)及[三档计时](../STATUS.md#profile31-远景过渡试验)。
+
+1. 下一轮先检查标题画面的背景、Logo、文字是否能独立分层，试做背景景深。文字和选择光标保持清晰，检查进出标题、归零及读档切换。START 暂停菜单继续保持 2D。
+2. 补测城堡走廊射击轨迹与命中位置、连续换房及淡入淡出的图层稳定性。改动渲染后重复三档测帧，与 profile31 比较插值帧、工作峰值及超时数。
+3. 记录适用范围与回退条件，完成 M1.3 验收后进入 M1.4 音频。全场景和多机型景深调校留到 M3。
+
+独立待查项包括 player_core.c 的 statusEffectTimers 数组边界警告，以及 Cagnazzo、Lubicant、Boss 奖励与重入回归。保留现有存档和实机日志作为对照。
+
+## profile31 实机复测
+
+可玩版六项及三档测帧均通过，详见[实机结果](../STATUS.md#profile31-远景过渡试验)和[原始日志](profile31-hardware.txt)。以下步骤供复测使用。
+
+1. 运行 cv_aos_profile31_stereo.3dsx，在城堡走廊慢推滑块再退回，检查背景跳动、模糊及最大档舒适度。Depth 仍显示粗档位。测试门开关、存档确认与取消、START 返回和水面。开始画面暂为 2D。
+2. 运行 cv_aos_profile31_perf.3dsx，分别在零档、中间约 50%、最大档完整运行，期间保持滑块不动。测帧版禁写存档。SD 根目录 aos_profile31.log 中 fractional 统计实际分数插值帧，farPx 为最大远景视差。中档普通场景需确认 fractional 大于零。水域预期为零。
+
+## profile30 实机复测
+
+2026-12-15，两个测试包已写入 SD 卡 3ds/ca_aos_3ds/，保留 profile29 对照。profile30 已完成回归，详见[实机结果](../STATUS.md)。
+
+1. 可玩版 cv_aos_profile30_stereo.3dsx 沿用正常存档。在城堡和地下水域分别从零档推至中档、最大档再回零。观察低档附近是否反复切换，记录下屏 Depth、舒适度和水域远景变化。普通区域前两档远景相同。检查水面、平台、菜单及 HOME 恢复。感觉不适即停止。
+2. 测帧版 cv_aos_profile30_perf.3dsx 禁写游戏存档。启动前滑块归零，完整运行至自动退出。再将滑块推到最大，重新启动完成第二轮。两轮中途均不调滑块、不挂起。
+3. SD 根目录 aos_profile30.log 追加每轮三行。零档应全部 stereo=0、depth=0、farPx=0。最高档预期 Julius、Water、Rooms 的 farPx 分别为 3、4、3。sliderMax 为场景内滑块采样峰值。与 profile29 对照工作耗时及超时帧数。
+
+## profile29 裸眼 3D
+
+2026-12-15，M1.3 首轮原型。上屏使用实体滑块，零档走单眼，非零分四档。下屏显示当前 Depth。使用 `make -C 3ds check-stereo` 构建并检查两个独立目标。
+
+1. 可玩版 `cv_aos_profile29_stereo.3dsx` 对应 `3ds/build/stereo.3dsx`，读写原游戏存档。进入普通房间后按零、中、最大、零调滑块，注意远景方向、墙边露底、文字重影、主角和平台的相对位置。START 菜单及子页应保持 2D，在菜单内调整滑块并退出，检查是否恢复当前景深。另测 HOME 返回、换房、城堡入口和水面。
+2. 测帧版 `cv_aos_profile29_perf.3dsx` 对应 `3ds/build/stereo_perf.3dsx`，禁写游戏存档。用同一掌机分别在零档、最大档完整运行一次，每次约 4 分钟或更长。每轮开始前调好滑块，中途不要动或挂起。两次结果追加到 SD 根目录 `aos_profile29.log`，请保留完整文件。profile28 已有的实机数据作为 2D 对照。
+3. 在仓库根目录运行 `python3 3ds/tests/check_perf_log.py "/Volumes/NEW 3DS/aos_profile29.log"` 检查最后一轮。stereo 为该场景双眼绘制帧数，depth 为最高档位。剧情和切换会回到 2D，最大档回放应有部分帧为双眼。若全程为零，记录机型和下屏 Slider 或 2D only 提示。
+
+[实机日志](profile29-hardware.txt)两轮共 27,600 帧，各场均为 59.83 FPS，工作超时为零。第一轮 Julius 有 29 帧启用 1 档，原因未确定。第二轮各场均达到过 4 档。详见[阶段数据](../STATUS.md)。
+
+下一轮优先对比低、中档较小视差下的舒适度，保持 START 菜单、HUD 和水面在屏幕平面。单独检查地下水域远景分层。开机前将滑块推到底，复测 Julius 全程零档，若仍出现双眼帧，再检查零点输入和切档阈值。M1.3 暂不验收。
+
+## profile28 实机测帧
+
+2026-12-15，M1.2 固定路线实机验收通过。[实机日志](profile28-hardware.txt)记录 13,800 帧，三组均为 59.83 FPS，工作耗时峰值 8.28 ms。profile27 正式版继续用于正常游戏。profile28 是独立测试包，角色 30 级，受击后恢复 HP，自动补 MP，不链接游戏存档后端。不要用这个版本测试存档或正常难度。
+
+1. 在 Homebrew Launcher 启动 `cv_aos_profile28_perf.3dsx`。保持与正常游戏一致的主机设置。约 4 分钟内无需按键，避免挂起或合盖。B + SELECT 可提前退出。
+2. 自动依次进入浮空庭园 06 的 Julius 战、地下水域 01 的水面和双魂场景、城堡走廊 22 与 20 的往返战斗。走廊每次返回 22 后先向右移动，发动 Flame Demon 和 Buer，再向左离开。换房次数按房间定义变化统计。
+3. 每个场景结束后向 SD 根目录 `aos_profile28.log` 追加一行。最后显示结果约 10 秒，按 A 可立即退出。若中途退出、写入失败或挂起导致帧数不足，重新完整运行一次。
+4. 在仓库根目录检查日志，并记录主机型号及主观卡顿位置。示例挂载点为 `NEW 3DS`。
+
+```sh
+make -C 3ds check-perf-qa
+python3 3ds/tests/check_perf_log.py "/Volumes/NEW 3DS/aos_profile28.log"
+```
+
+构建产物为 `3ds/build/perf_qa.3dsx`。检查脚本读取最后三行，核对顺序、帧数和场景覆盖。Work 为等待垂直同步前的每帧工作时间，maxWork 为其最大值，worst 为对应帧号，slow 统计 Work 超过 16.7 ms 的次数。Peak 含同步等待，正常同步时约 16.71 ms。日志能验证计时和场景状态，画面异常仍需实机观察。
+
+### profile28 阶段交接
+
+M1.3 上屏裸眼 3D 技术验证已启动。保留 profile28 作为 2D 对照，START 菜单保持 2D。另有 Cagnazzo、Lubicant、Boss 奖励与重入回归见[路线图](../ROADMAP.md)。
+
 ## 2026-12-14 交接 · profile17–27
 
-**当前停在 M1.2。** profile24 实机已通过 8 个传送点及全部出房战斗，关闭 19 号转储。保留 profile16 作为早期性能对照。profile25 实机回归通过，profile26 换房、区域名和明暗过渡实机通过。profile27 三组战斗已完成 Azahar 回放，待实机对照。
+**profile27 交接快照。** profile24 实机已通过 8 个传送点及全部出房战斗，关闭 19 号转储。保留 profile16 作为早期性能对照。profile25 实机回归通过，profile26 换房、区域名和明暗过渡实机通过。profile27 三组战斗已完成 Azahar 回放，12 月 15 日用户确认战斗及魂器优化实机回归通过。
 
 | 版本 | 当日结果 |
 |---|---|
@@ -14,9 +71,9 @@
 | 26 | 优化 4bpp 背景和全屏淡变终点。Azahar 1410 帧中 Work 超时从 2 帧降至 0 帧，区域名完整显示，实机回归通过 |
 | 27 | Legion 近身、普通走廊及加压走廊每版共 3430 帧。两版均无 Work 超时，完整外壳近身平均耗时 11.63 → 11.07 ms |
 
-### 下次从这里继续
+### profile27 交接时的计划
 
-1. 12 月 15 日先核对 profile27 的实机反馈。正式版和独立战斗包已写入 SD 卡并校验。按 Legion 完整外壳近身、普通走廊、加压走廊分别记录表现，优先复现异常，再结合下屏 FPS、Work、Peak 判断是否需要继续优化。
+1. 记录长时间连续战斗及换房的实机 FPS、Work 和 Peak，补齐 M1.2 性能数据。profile27 的实机反馈未包含逐帧计时。
 2. 同机复测 Julius、地下水域，补测 Cagnazzo 和 Lubicant。先完成 2D 性能基线，再启动 M1.3。
 3. M1.3 评估上屏裸眼 3D 的性能代价。START 暂停菜单及子页面保持 2D，检查文字重影及退出后的景深恢复。M2 下屏菜单迁移方案尚未定案。
 

@@ -13,7 +13,73 @@
 #define SCREEN_W 240
 #define SCREEN_H 160
 
+#ifdef AOS_STEREO
+#include "stereo.h"
+#ifndef AOS_PPU_TEST
+#include "save_point_prompt.h"
+#endif
+static u32 left_frame[SCREEN_W * SCREEN_H], right_frame[SCREEN_W * SCREEN_H];
+static u32 *s_framebuffer = left_frame;
+static int disparity[4], right_eye, paired;
+static u16 right_source[SCREEN_W * SCREEN_H];
+
+static int level, far_eighths, rendered_eighths;
+static float slider_sample;
+float stereo_slider_sample(void) { return slider_sample; }
+int stereo_active_eighths(void) { return rendered_eighths; }
+int stereo_active_depth(void) { return disparity[3] ? level : 0; }
+u32 *stereo_right_buffer(void) { return disparity[3] ? right_frame : NULL; }
+
+#ifdef AOS_PPU_TEST
+void stereo_test_layers(int mid, int far)
+{
+    far_eighths = far * 8;
+    disparity[2] = mid;
+    disparity[3] = far;
+}
+void stereo_test_eighths(int value) { far_eighths = value; }
+#else
+static int save_prompt_active(void)
+{
+    for (int i = 2; i < 0xD0; ++i) {
+        const struct EwramData_EntityData *e = &gEwramData->entityData[i];
+        /* SavePointUpdate 的 SHOW_PROMPT、PROMPT 和 CLOSE_PROMPT。 */
+        if (e->updateFunc == SavePointUpdate && e->state >= 1 && e->state <= 3)
+            return 1;
+    }
+    return 0;
+}
+
+void stereo_prepare(float slider)
+{
+    struct GameState *g = &gEwramData->gameState;
+    slider_sample = slider;
+    level = stereo_level(slider, level);
+    unsigned flags = g->stateFlags;
+    if (level && (flags & STATE_EVENT_RUNNING) && !(flags & STATE_DOOR_ACTIVE) &&
+        gEwramData->gameMode == GAME_MODE_IN_GAME && g->subMode == 1)
+        flags = stereo_event_flags(flags, save_prompt_active());
+    else
+        flags = stereo_event_flags(flags, 0);
+    int depth = stereo_depth(level, gEwramData->gameMode, g->subMode, gEwramData->paused,
+                             flags, *(volatile u16 *)gRegBase);
+    disparity[2] = disparity[3] = 0;
+    if (!level) far_eighths = 0;
+    if (!depth || !g->currentRoomDefinition) return;
+    const struct RoomBgLayerDefinition *layers = g->currentRoomDefinition->bgLayers;
+    if (!layers || layers[2].layer != 31) return;
+    far_eighths = g->currentArea == AREA_RESERVOIR ? depth * 8
+                  : stereo_eighths(slider, far_eighths);
+    disparity[3] = stereo_far_pixels(far_eighths);
+    /* BG1 始终为碰撞平面。只移动已知的中景排序层，水面和特殊效果不移动。 */
+    if ((layers[1].layer == 23 || layers[1].layer == 27) &&
+        !(*(volatile u16 *)(gRegBase + 0x50) & 4))
+        disparity[2] = depth >= 3 ? 1 : 0;
+}
+#endif
+#else
 static u32 s_framebuffer[SCREEN_W * SCREEN_H];
+#endif
 
 /* GBA BGR555(16bit) → RGBA8888（内存字节序 [R,G,B,A]，供 C3D_SyncDisplayTransfer 的 RGBA8 输入） */
 static inline u32 rgb555(u16 c) {
@@ -121,8 +187,8 @@ static int water_a, water_b;
 /* 混合前景和底色索引，完整键区分 BG 和 OBJ 调色板。 */
 static struct { unsigned key; u32 rgba; } water_cache[256];
 
-static inline u32 water_pixel(int pos, unsigned idx) {
-    unsigned src = bg_source[pos], slot = src & 255;
+static inline u32 water_pixel(unsigned src, unsigned idx) {
+    unsigned slot = src & 255;
     unsigned key = (src << 8) | idx;
     unsigned hash = slot ^ ((idx * 17) & 255);
     if (water_cache[hash].key == key) return water_cache[hash].rgba;
@@ -138,9 +204,24 @@ static inline u32 water_pixel(int pos, unsigned idx) {
 
 static inline void bg_pixel(int pos, int bg, unsigned idx, int direct, const u32 *colors) {
     if (direct == 3) {
-        s_framebuffer[pos] = colors ? colors[idx] : water_pixel(pos, idx);
+        s_framebuffer[pos] = colors ? colors[idx] : water_pixel(bg_source[pos], idx);
+#ifdef AOS_STEREO
+        if (paired)
+            right_frame[pos] = colors || right_source[pos] == bg_source[pos]
+                             ? s_framebuffer[pos] : water_pixel(right_source[pos], idx);
+#endif
     } else if (direct) {
         s_framebuffer[pos] = colors[idx];
+#ifdef AOS_STEREO
+        if (paired && !disparity[bg]) {
+            right_frame[pos] = colors[idx];
+            if (direct == 2) right_source[pos] = ((bg + 1) << 8) | idx;
+        }
+        if (paired && right_eye) {
+            if (direct == 2) right_source[pos] = ((bg + 1) << 8) | idx;
+            return;
+        }
+#endif
         if (direct == 2) bg_source[pos] = ((bg + 1) << 8) | idx;
     } else {
         put(pos, bg, ((const u16 *)gPalram)[idx], 0);
@@ -160,6 +241,12 @@ static inline __attribute__((always_inline)) void render_text_bg(int bg, int dir
     const u8 *map = gVram + screenBase * 0x800;
     const u8 *tiles = gVram + charBase * 0x4000;
 
+#ifdef AOS_STEREO
+    /* 远景落在屏幕后方，左眼取右侧样本，右眼取左侧样本。 */
+    int shift = right_eye ? -(disparity[bg] / 2) : (disparity[bg] + 1) / 2;
+#else
+    const int shift = 0;
+#endif
     u32 tileW = width >> 3;         /* 瓦片列数（32 或 64） */
     u32 hBlocks = tileW >> 5;       /* 水平 screen block 数（1 或 2） */
 
@@ -167,6 +254,7 @@ static inline __attribute__((always_inline)) void render_text_bg(int bg, int dir
         /* 每扫描行读滚动值：HBlank DMA 控制时取 source[y%count]（波浪滚动） */
         s32 hofs = hblank_scroll(0x010 + bg * 4, y);
         s32 vofs = hblank_scroll(0x012 + bg * 4, y);
+        hofs += shift;
         u32 mapY = (u32)(y + vofs) & (height - 1);
         u32 tileY = mapY >> 3;
         u32 py = mapY & 7;
@@ -183,12 +271,16 @@ static inline __attribute__((always_inline)) void render_text_bg(int bg, int dir
             const u32 *colors = bg_rgba[(flags & 32) && (fade_targets & (1 << bg))];
             /* WIN0/WIN1 可以只关闭区间内的颜色效果，仍保留 BG2。 */
             if (direct == 3 && (flags & 32)) colors = NULL;
+            /* 仅延伸该层的边缘像素，禁止读入屏外尚未更新的地图列。 */
+            unsigned limit = end;
+            if (shift > 0 && end > (unsigned)(SCREEN_W - shift)) limit = SCREEN_W - shift;
             while (x < end) {
+                int edge = shift && ((int)x + shift < 0 || (int)x + shift >= SCREEN_W);
                 /* 裁切边缘走下方通用路径，中间按连续地图块读取完整 4bpp 瓦片。 */
-                if (direct && !is256 && !((x + hofs) & 7) && x + 8 <= end) {
+                if (direct && !is256 && !edge && !((x + hofs) & 7) && x + 8 <= limit) {
                     unsigned tx = ((x + hofs) & (width - 1)) >> 3;
                     const u16 *entryp = mapRow + (tx >> 5) * 1024 + (tx & 31);
-                    unsigned n = (end - x) / 8;
+                    unsigned n = (limit - x) / 8;
                     if (n > 32 - (tx & 31)) n = 32 - (tx & 31);
                     for (; n; --n, x += 8) {
                         unsigned entry = *entryp++;
@@ -206,13 +298,16 @@ static inline __attribute__((always_inline)) void render_text_bg(int bg, int dir
                     }
                     continue;
                 }
-                u32 mapX = (u32)(x + hofs) & (width - 1);
+                int sample = (int)x + hofs;
+                if (edge) sample = hofs - shift + (shift < 0 ? 0 : SCREEN_W - 1);
+                u32 mapX = (u32)sample & (width - 1);
                 u32 tileX = mapX >> 3;
                 u16 entry = mapRow[(tileX >> 5) * 1024 + (tileX & 31)];
                 unsigned row = (entry & 0x800) ? 7 - py : py;
                 unsigned start = mapX & 7;
                 unsigned count = 8 - start;
-                if (count > end - x) count = end - x;
+                if (edge) count = 1;
+                else if (count > limit - x) count = limit - x;
                 unsigned tileRow = (entry & 1023) * 8 + row;
                 unsigned bank = is256 ? 0 : (entry >> 12) * 16;
                 unsigned flip = (entry & 0x400) ? 7 : 0;
@@ -246,6 +341,9 @@ static inline __attribute__((always_inline)) void render_text_bg(int bg, int dir
 
 /* BG3 是最底层且整屏可见时，合并底色清屏和 BG3 绘制。缓存只保存索引。 */
 static int draw_bg3_base(u16 display) {
+#ifdef AOS_STEREO
+    if (disparity[3] && !paired) return 0;
+#endif
     u16 cnt = io16(0x0E);
     if (!(display & DCNT_BG3) || (cnt & 0xC083) != 3) return 0;
     if ((display & 0xE000) && !(io16(0x4A) & 8)) return 0;
@@ -286,6 +384,48 @@ static int draw_bg3_base(u16 display) {
     }
     return 1;
 }
+
+#ifdef AOS_STEREO
+/* BG3 无遮罩且处于最低优先级时，整行平移可复用同一份解码结果。
+ * 两眼独立保留背景索引，供后续 BG2 水面混色。 */
+static inline u32 mix_eighths(u32 a, u32 b, unsigned f) {
+    const u32 rb = 0x00FF00FF;
+    u32 red_blue = ((a & rb) * (8 - f) + (b & rb) * f) >> 3;
+    u32 green = ((a & 0xFF00) * (8 - f) + (b & 0xFF00) * f) >> 3;
+    return 0xFF000000 | (red_blue & rb) | (green & 0xFF00);
+}
+
+static void split_base(int water) {
+    unsigned q = water ? disparity[3] * 8 : far_eighths;
+    rendered_eighths = q;
+    unsigned whole = q / 8, fraction = q % 8;
+    unsigned l = (whole + 1) / 2, r = whole / 2;
+    for (int y = 0; y < SCREEN_H; ++y) {
+        unsigned start = y * SCREEN_W;
+        u32 *a = left_frame + start, *b = right_frame + start;
+        memcpy(b + r, a, (SCREEN_W - r) * sizeof(*a));
+        for (unsigned x = 0; x < r; ++x) b[x] = a[0];
+        memmove(a, a + l, (SCREEN_W - l) * sizeof(*a));
+        for (unsigned x = SCREEN_W - l; x < SCREEN_W; ++x) a[x] = a[SCREEN_W - 1];
+        /* 相邻整数视差只有一只眼改变采样位置。覆盖前先读相邻像素。 */
+        if (fraction) {
+            if (whole & 1) {
+                for (int x = SCREEN_W - 1; x > 0; --x)
+                    b[x] = mix_eighths(b[x], b[x - 1], fraction);
+            } else {
+                for (int x = 0; x < SCREEN_W - 1; ++x)
+                    a[x] = mix_eighths(a[x], a[x + 1], fraction);
+            }
+        }
+        if (!water) continue;
+        u16 *c = bg_source + start, *d = right_source + start;
+        memcpy(d + r, c, (SCREEN_W - r) * sizeof(*c));
+        for (unsigned x = 0; x < r; ++x) d[x] = c[0];
+        memmove(c, c + l, (SCREEN_W - l) * sizeof(*c));
+        for (unsigned x = SCREEN_W - l; x < SCREEN_W; ++x) c[x] = c[SCREEN_W - 1];
+    }
+}
+#endif
 
 /* Mode 1/2 的 256×256 旋转底图。只缓存索引，调色板、位置和矩阵仍逐帧读取。 */
 static u8 affine_pixels[256 * 256];
@@ -425,6 +565,19 @@ static int can_draw_objects(u16 display, u16 control) {
     return 1;
 }
 
+static inline void store_sprite(int pos, unsigned index, int keep_source) {
+    u32 color = obj_rgba[index];
+    u16 source = ((OBJ_LAYER + 1) << 8) | index;
+    s_framebuffer[pos] = color;
+    if (keep_source) bg_source[pos] = source;
+#ifdef AOS_STEREO
+    if (paired) {
+        right_frame[pos] = color;
+        if (keep_source) right_source[pos] = source;
+    }
+#endif
+}
+
 static inline __attribute__((always_inline)) void render_sprites(int pass, int keep_source) {
     u16 dispcnt = io16(0x000);
     int obj_1d = (dispcnt & DCNT_OBJ_1D) != 0;
@@ -502,7 +655,6 @@ static inline __attribute__((always_inline)) void render_sprites(int pass, int k
                     if (!pixels) continue;
                     /* 完整精灵行按固定移位展开，翻转只改变输出位置。 */
                     if (pass >= 0 && sx >= 0 && sx + 8 <= SCREEN_W) {
-                        const u32 *colors = obj_rgba + pal * 16;
                         unsigned start = sy * SCREEN_W + sx;
                         unsigned flip = hflip ? 7 : 0;
                         #pragma GCC unroll 8
@@ -510,8 +662,7 @@ static inline __attribute__((always_inline)) void render_sprites(int pass, int k
                             unsigned idx = (pixels >> (4 * j)) & 15;
                             if (!idx) continue;
                             unsigned pos = start + (j ^ flip);
-                            s_framebuffer[pos] = colors[idx];
-                            if (keep_source) bg_source[pos] = ((OBJ_LAYER + 1) << 8) | (pal * 16 + idx);
+                            store_sprite(pos, (pal * 16 + idx), keep_source);
                         }
                         continue;
                     }
@@ -522,8 +673,7 @@ static inline __attribute__((always_inline)) void render_sprites(int pass, int k
                         if (!idx) continue;
                         if (pass >= 0) {
                             unsigned index = pal * 16 + idx;
-                            s_framebuffer[pos] = obj_rgba[index];
-                            if (keep_source) bg_source[pos] = ((OBJ_LAYER + 1) << 8) | index;
+                            store_sprite(pos, index, keep_source);
                         } else if (priority <= objects[pos].priority)
                             objects[pos] = (ObjPixel){pal * 16 + idx, priority, mode == 1, 0};
                     }
@@ -551,8 +701,7 @@ static inline __attribute__((always_inline)) void render_sprites(int pass, int k
                 u32 palIdx = is256 ? cidx : pal * 16 + cidx;
                 int pos = sy * SCREEN_W + sx;
                 if (pass >= 0) {
-                    s_framebuffer[pos] = obj_rgba[palIdx];
-                    if (keep_source) bg_source[pos] = ((OBJ_LAYER + 1) << 8) | palIdx;
+                    store_sprite(pos, palIdx, keep_source);
                 } else if (mode == 2) {
                     u8 inside = (io16(0x04A) >> 8) & 63;
                     if (mask[pos] != inside) has_obj_window = 1;
@@ -571,7 +720,13 @@ extern void frame_mark(void);
 #define frame_mark() ((void)0)
 #endif
 
-void ppu_render(void) {
+#ifdef AOS_STEREO
+#define PPU_MARK() do { if (!right_eye) frame_mark(); } while (0)
+#else
+#define PPU_MARK() frame_mark()
+#endif
+
+static void render_eye(void) {
     u16 dispcnt = io16(0x000);
     u32 mode = dispcnt & 7;
 
@@ -579,8 +734,8 @@ void ppu_render(void) {
     if (dispcnt & DCNT_BLANK) {
         ppu_path_flags = 0;
         for (int i = 0; i < SCREEN_W * SCREEN_H; i++) s_framebuffer[i] = rgb555(0x7FFF);
-        frame_mark();
-        frame_mark();
+        PPU_MARK();
+        PPU_MARK();
         return;
     }
     u16 control = io16(0x050), alpha = io16(0x052);
@@ -595,8 +750,8 @@ void ppu_render(void) {
         ppu_path_flags = 8;
         u32 color = rgb555(effect == 2 ? 0x7FFF : 0);
         for (int i = 0; i < SCREEN_W * SCREEN_H; ++i) s_framebuffer[i] = color;
-        frame_mark();
-        frame_mark();
+        PPU_MARK();
+        PPU_MARK();
         return;
     }
     /* 半透明 OBJ 即使在普通模式下也可能使用第二目标层。 */
@@ -656,16 +811,29 @@ void ppu_render(void) {
     /* 低四位标记模式、窗口、混色和明暗特效，bit4 表示存在半透明 OBJ。 */
     ppu_path_flags = (mode != 0) | (!!(dispcnt & 0xE000) << 1) |
                      (blend << 2) | (brightness << 3) | (has_semi << 4);
+#ifdef AOS_STEREO
+    int base_drawn = 0;
+#endif
     if (direct) {
         for (int i = 0; i < 256; i++) {
             u16 c = ((const u16 *)gPalram)[i];
             bg_rgba[0][i] = rgb555(c);
             if (brightness) bg_rgba[1][i] = rgb555(shade(c, effect, fade));
         }
+#ifdef AOS_STEREO
+        /* 普通背景与水面按层合成双眼。半透明 OBJ 仍逐眼处理。 */
+        paired = !right_eye && disparity[3] && !has_semi && (!water || !disparity[2]);
+#endif
         if (water && draw_bg3_base(dispcnt)) {
             dispcnt &= ~DCNT_BG3;
+#ifdef AOS_STEREO
+            base_drawn = 1;
+#endif
         } else {
             if (direct == 2) memset(bg_source, 0, sizeof(bg_source));
+#ifdef AOS_STEREO
+            if (paired && direct == 2) memset(right_source, 0, sizeof(right_source));
+#endif
             for (int y = 0; y < SCREEN_H; ++y) {
                 unsigned pos = y * SCREEN_W;
                 for (unsigned k = 0; pos < (y + 1u) * SCREEN_W; ++k) {
@@ -675,15 +843,39 @@ void ppu_render(void) {
                 }
             }
         }
+#ifdef AOS_STEREO
+        if (paired && !base_drawn && !(dispcnt & 0x6000) && mask[0] == 63 &&
+            (io16(0x0E) & 3) == 3) {
+            int depth = disparity[3];
+            disparity[3] = paired = 0;
+            if (water) render_text_bg(3, 2);
+            else render_text_bg(3, 1);
+            disparity[3] = depth;
+            paired = base_drawn = 1;
+            dispcnt &= ~DCNT_BG3;
+        }
+        if (paired && base_drawn) split_base(water);
+        else if (paired) memcpy(right_frame, left_frame, sizeof(right_frame));
+#endif
     } else {
         for (int i = 0; i < SCREEN_W * SCREEN_H; i++)
             behind[i] = top[i] = (Pixel){backdrop, BACKDROP, 0};
     }
-    frame_mark();
+    PPU_MARK();
     for (int priority = 3; priority >= 0; priority--) {
         for (int bg = 3; bg >= 0; bg--) {
             if (!(dispcnt & (DCNT_BG0 << bg)) || (io16(8 + bg * 2) & 3) != priority) continue;
             if (mode == 0 || (mode == 1 && bg < 2)) {
+#ifdef AOS_STEREO
+                if (paired && disparity[bg]) {
+                    right_eye = 1;
+                    s_framebuffer = right_frame;
+                    if (direct == 2) render_text_bg(bg, 2);
+                    else render_text_bg(bg, 1);
+                    right_eye = 0;
+                    s_framebuffer = left_frame;
+                }
+#endif
                 if (direct && water && bg == 2) {
                     render_text_bg(bg, 3);
                     direct = 1;
@@ -724,11 +916,17 @@ void ppu_render(void) {
                             if (apply_fade) color = shade(color, effect, fade);
                         }
                         s_framebuffer[i] = rgb555(color);
+#ifdef AOS_STEREO
+                        if (paired) {
+                            right_frame[i] = s_framebuffer[i];
+                            if (water && direct == 2) right_source[i] = bg_source[i];
+                        }
+#endif
                     }
             }
         }
     }
-    frame_mark();
+    PPU_MARK();
     if (direct) return;
     int eva = clamp16(alpha & 31), evb = clamp16((alpha >> 8) & 31);
     for (int i = 0; i < SCREEN_W * SCREEN_H; i++) {
@@ -746,6 +944,23 @@ void ppu_render(void) {
         }
         s_framebuffer[i] = rgb555(color);
     }
+}
+
+void ppu_render(void) {
+#ifdef AOS_STEREO
+    rendered_eighths = disparity[3] * 8;
+    paired = 0;
+#endif
+    render_eye();
+#ifdef AOS_STEREO
+    if (disparity[3] && !paired) {
+        right_eye = 1;
+        s_framebuffer = right_frame;
+        render_eye();
+        right_eye = 0;
+        s_framebuffer = left_frame;
+    }
+#endif
 }
 
 u32 *ppu_get_framebuffer(void) {

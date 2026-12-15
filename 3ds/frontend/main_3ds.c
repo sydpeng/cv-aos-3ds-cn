@@ -2,6 +2,10 @@
 #include <stdio.h>
 #include <string.h>
 #include "lifecycle.h"
+#ifdef AOS_STEREO
+#include "stereo.h"
+static bool stereo_supported;
+#endif
 #include "save_store.h"
 
 /* 游戏入口 AgbMain（src/main.c），由 decomp 提供 */
@@ -39,6 +43,11 @@ void frame_mark(void) {
 static void record_present(void) {
     static unsigned frames, over_budget, work_over;
     static u64 peak;
+#ifdef AOS_PERF_QA
+    extern void PerfQA_Frame(u64 total, u64 work, u32 ticks_per_ms);
+    if (timing_ready && stage == 7)
+        PerfQA_Frame(frame_ticks, work_ticks, CPU_TICKS_PER_MSEC);
+#endif
     if (frame_ticks > peak) peak = frame_ticks;
     if (frame_ticks * 10 > 167ULL * CPU_TICKS_PER_MSEC) ++over_budget;
     if (work_ticks * 10 > 167ULL * CPU_TICKS_PER_MSEC) ++work_over;
@@ -55,6 +64,10 @@ static void record_present(void) {
             total += ms[i];
         }
         const u16 *regs = (const u16 *)gRegBase;
+#ifdef AOS_STEREO
+        printf("\x1b[7;1HP31  Depth %d/4  %s    ", stereo_active_depth(),
+               stereo_supported ? "Slider" : "2D only");
+#endif
         printf("\x1b[1;1H%5.1f FPS  %5.2f ms/frame     \n"
                "Game+input %5.2f  PPU %5.2f        \n"
                "OBJ+win %5.2f BG %5.2f FX %5.2f    \n"
@@ -71,11 +84,15 @@ static void record_present(void) {
     stage = 0;
 }
 
-void display_frame(void) {
-    u32 *src = ppu_get_framebuffer();                          /* 240x160 RGBA8888 (0xAABBGGRR) */
-    u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL); /* RGBA8 */
-    if (!fb) return;
+#ifdef AOS_STEREO
 
+void display_prepare_stereo(void) {
+    float slider = stereo_supported ? osGet3DSliderState() : 0;
+    stereo_prepare(slider);
+}
+#endif
+
+static void copy_eye(const u32 *src, u8 *fb) {
     /* Each three output rows sample two source rows. Write the rotated LCD
      * framebuffer in contiguous columns, reusing repeated source columns. */
     u32 *dst = (u32 *)fb;
@@ -94,9 +111,27 @@ void display_frame(void) {
             *dst++ = b;
         }
     }
+}
+
+void display_frame(void) {
+    bool stereo = false;
+#ifdef AOS_STEREO
+    const u32 *right = stereo_right_buffer();
+    if (gfxIs3D() != (right != NULL)) gfxSet3D(right != NULL);
+    if (right) {
+        u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_RIGHT, NULL, NULL);
+        if (fb) {
+            copy_eye(right, fb);
+            stereo = true;
+        }
+    }
+#endif
+    u8 *left = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL);
+    if (!left) return;
+    copy_eye(ppu_get_framebuffer(), left);
     frame_mark();
     gfxFlushBuffers();
-    gfxScreenSwapBuffers(GFX_TOP, false);
+    gfxScreenSwapBuffers(GFX_TOP, stereo);
     frame_mark();
     gspWaitForVBlank();  /* 帧同步（60Hz，防止撕裂） */
     frame_mark();
@@ -107,7 +142,15 @@ int main(int argc, char *argv[]) {
     gfxInit(GSP_RGBA8_OES, GSP_BGR8_OES, false);
     osSetSpeedupEnable(true);                  /* New3DS 804MHz 加速（Old3DS 无副作用） */
     lifecycle_init();
-    gfxSet3D(false);                          /* 强制 2D 模式，上屏帧缓冲为 240×400 */
+    gfxSet3D(false);
+#ifdef AOS_STEREO
+    if (R_SUCCEEDED(cfguInit())) {
+        u8 model;
+        stereo_supported = R_SUCCEEDED(CFGU_GetSystemModel(&model)) &&
+                           model != CFG_MODEL_2DS && model != CFG_MODEL_N2DSXL;
+        cfguExit();
+    }
+#endif
     gfxSetDoubleBuffering(GFX_TOP, true);     /* 上屏双缓冲，防撕裂 */
     gfxSetDoubleBuffering(GFX_BOTTOM, false); /* 下屏控制台单缓冲 */
     gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &g_topW, &g_topH);

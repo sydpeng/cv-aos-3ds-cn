@@ -46,6 +46,10 @@ extern void frame_mark(void);
 
 void VBlankIntrWait(void) {
     update_input();
+#ifdef AOS_STEREO
+    extern void display_prepare_stereo(void);
+    display_prepare_stereo();
+#endif
     frame_mark();
     ppu_render();
     frame_mark();

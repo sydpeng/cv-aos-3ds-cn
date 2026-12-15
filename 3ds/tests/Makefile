@@ -85,3 +85,13 @@ test-platform: $(PLATFORMTEST)
 $(PLATFORMTEST): test_platform.c ../src/player/player_core.c ../include/player_physics.h ../include/structs/ewram.h
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -DAOS_3DS -ffunction-sections -fno-sanitize-recover=undefined $(SOUL_LDFLAGS) test_platform.c ../src/player/player_core.c -o $@
+
+STEREOTEST = ../build/tests/test_stereo
+.PHONY: test-stereo
+test: test-stereo
+test-stereo: $(STEREOTEST)
+	./$(STEREOTEST)
+
+$(STEREOTEST): test_stereo.c ../port/port_ppu.c ../port/stereo.h
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -DAOS_PPU_TEST -DAOS_STEREO test_stereo.c ../port/port_ppu.c -o $@

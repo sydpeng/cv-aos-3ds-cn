@@ -115,3 +115,49 @@ check-combat-qa: $(COMBAT_QA).3dsx all
 	$(NM) $(COMBAT_QA).elf | grep -q ' T BossQA_RecordHit$$'
 	! grep -Fq 'build/port/save_store.o' $(COMBAT_QA).map
 	! $(NM) $(TARGET).elf | grep -E 'BossQA_|__wrap_GameMode(InGame|Reset)Update'
+
+# 自动测帧包独立编译前端，正式版不包含自动输入和日志写入。
+PERF_QA := $(BUILD)/perf_qa
+PERF_OBJS := $(filter-out $(BUILD)/frontend/main_3ds.o,$(BOSS_OBJS))
+.PHONY: check-perf-qa
+$(PERF_QA).3dsx: $(PERF_OBJS) tests/perf_qa.c frontend/main_3ds.c src/player/player_core.c src/main.c Makefile port/port_assets.ld
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/main.c -o $(PERF_QA)_main.o
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/player/player_core.c -o $(PERF_QA)_player.o
+	$(CC) $(CFLAGS) -DAOS_PERF_QA -c frontend/main_3ds.c -o $(PERF_QA)_display.o
+	$(CC) $(CFLAGS) -c tests/perf_qa.c -o $(PERF_QA).o
+	$(CC) $(subst $(TARGET).map,$(PERF_QA).map,$(LDFLAGS)) -Wl,--wrap=GameModeResetUpdate -Wl,--wrap=lifecycle_read_keys -o $(PERF_QA).elf $(PERF_OBJS) $(PERF_QA)_main.o $(PERF_QA)_player.o $(PERF_QA)_display.o $(PERF_QA).o $(LIBS) -Wl,-T,port/port_assets.ld
+	$(3DSXTOOL) $(PERF_QA).elf $@
+
+check-perf-qa: $(PERF_QA).3dsx all
+	$(NM) $(PERF_QA).elf | grep -q ' T PerfQA_Frame$$'
+	! grep -Fq 'build/port/save_store.o' $(PERF_QA).map
+	! $(NM) $(TARGET).elf | grep -E 'PerfQA_|__wrap_lifecycle_read_keys'
+
+# M1.3 双眼原型单独链接，保留原 2D 目标和 profile28 测帧入口。
+STEREO := $(BUILD)/stereo
+STEREO_PERF := $(BUILD)/stereo_perf
+STEREO_REPLACE := $(BUILD)/port/port_ppu.o $(BUILD)/port/port_intr.o $(BUILD)/frontend/main_3ds.o
+STEREO_PORT := $(BUILD)/stereo/port/port_ppu.o $(BUILD)/stereo/port/port_intr.o
+$(BUILD)/stereo/%.o: %.c port/stereo.h Makefile
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -DAOS_STEREO -c $< -o $@
+
+$(STEREO).3dsx: $(filter-out $(STEREO_REPLACE),$(OBJS)) $(STEREO_PORT) $(BUILD)/stereo/frontend/main_3ds.o
+	$(CC) $(subst $(TARGET).map,$(STEREO).map,$(LDFLAGS)) -o $(STEREO).elf $^ $(LIBS) -Wl,-T,port/port_assets.ld
+	$(3DSXTOOL) $(STEREO).elf $@
+
+$(STEREO_PERF).3dsx: $(filter-out $(STEREO_REPLACE),$(BOSS_OBJS)) $(STEREO_PORT) $(BUILD)/stereo/tests/perf_qa.o frontend/main_3ds.c src/main.c src/player/player_core.c
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/main.c -o $(STEREO_PERF)_main.o
+	$(CC) $(CFLAGS) -DAOS_BOSS_QA -c src/player/player_core.c -o $(STEREO_PERF)_player.o
+	$(CC) $(CFLAGS) -DAOS_STEREO -DAOS_PERF_QA -c frontend/main_3ds.c -o $(STEREO_PERF)_display.o
+	$(CC) $(subst $(TARGET).map,$(STEREO_PERF).map,$(LDFLAGS)) -Wl,--wrap=GameModeResetUpdate -Wl,--wrap=lifecycle_read_keys -o $(STEREO_PERF).elf $(filter %.o,$^) $(STEREO_PERF)_main.o $(STEREO_PERF)_player.o $(STEREO_PERF)_display.o $(LIBS) -Wl,-T,port/port_assets.ld
+	$(3DSXTOOL) $(STEREO_PERF).elf $@
+
+.PHONY: check-stereo
+check-stereo: $(STEREO).3dsx $(STEREO_PERF).3dsx all
+	$(NM) $(STEREO).elf | grep -q ' T stereo_prepare$$'
+	$(NM) $(STEREO_PERF).elf | grep -q ' T PerfQA_Frame$$'
+	! $(NM) $(STEREO).elf | grep -E 'PerfQA_|BossQA_|__wrap_lifecycle_read_keys'
+	! $(NM) $(TARGET).elf | grep -q ' T stereo_prepare$$'
+	! grep -Fq 'build/port/save_store.o' $(STEREO_PERF).map
+	grep -Fq 'build/port/save_store.o' $(STEREO).map
