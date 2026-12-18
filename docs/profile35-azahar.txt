@@ -1,0 +1,1 @@
+Rooms frames=820 fps=59.54 work=14.60 maxWork=17.00 peak=33.43 slow=3 worst=410 hits=1 changes=3 dual=137 attacks=0 water=0 room=20 red=229 blue=446 stereo=795 depth=2 sliderMax=0.4369 farPx=1.250 fractional=761 ndsp=1 dropped=0 audioFaults=0 rawMax=0.3689 long25=4 emptyQ=0

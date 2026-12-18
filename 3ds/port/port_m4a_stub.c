@@ -5,7 +5,7 @@
 /*
  * Sappy (m4a) 音频引擎 stub。
  * 原版核心在 asm/m4a0.s（软件混音器 + MIDI 播放器）。
- * 先全部 no-op 让游戏「无声运行」，后续再接 agbplay 核心或 ndsp（参考 zelda-tmc-3ds）。
+ * 仅保留原 GBA 链接符号。3DS 游戏调用走 engine/sound.c → frontend/audio_3ds.c → port/sappy.c。
  */
 
 /* 32x32 → 64 乘法，取高 32 位（原 m4a0.s 提供） */

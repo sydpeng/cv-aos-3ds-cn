@@ -41,7 +41,7 @@ void remap_rom_pointers(void) {
  * .data 区域（0x4F0B14 起）是图形压缩数据，含大量假阳性，绝不能重映射。
  * .rodata 范围来自参考反编译的段布局（0x080e0334 - 0x084f0b14）。
  */
-enum { RODATA_START = 0x0E0334, RODATA_END = 0x4F0B14 };
+enum { RODATA_START = AOS_RODATA_START, RODATA_END = AOS_RODATA_END };
 static _Alignas(4) u8 rawRodata[RODATA_END - RODATA_START];
 
 /* Packed tile and sprite records may have the same bit pattern as a ROM pointer. */

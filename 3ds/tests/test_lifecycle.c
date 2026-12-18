@@ -5,7 +5,9 @@
 static aptHookCookie *active;
 static unsigned held, scans, dumps, resets, exits;
 static APT_HookType event = APTHOOK_ONEXIT;
-static bool allowed, pending;
+static bool allowed, pending, muted, closed;
+void audio_suspend(bool value) { assert(muted != value); muted = value; }
+void audio_close(void) { closed = true; }
 
 void aptHook(aptHookCookie *cookie, aptHookFn callback, void *param)
 {
@@ -30,8 +32,9 @@ bool aptMainLoop(void)
         active->callback(event, NULL);
         if (event == APTHOOK_ONEXIT)
             return false;
-        assert(scans == before);
+        assert(scans == before && muted);
         active->callback(event == APTHOOK_ONSUSPEND ? APTHOOK_ONRESTORE : APTHOOK_ONWAKEUP, NULL);
+        assert(!muted);
         pending = false;
     }
     return true;
@@ -87,5 +90,5 @@ int main(void)
     event = APTHOOK_ONEXIT;
     assert(lifecycle_read_keys() == -1 && scans == before);
     lifecycle_exit();
-    assert(exits == 1);
+    assert(exits == 1 && closed && !muted);
 }

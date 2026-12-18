@@ -1,5 +1,6 @@
 #include <3ds.h>
 #include "lifecycle.h"
+#include "audio_3ds.h"
 #include "debug_tools.h"
 
 static aptHookCookie cookie;
@@ -24,8 +25,12 @@ static unsigned map_directions(unsigned keys)
 static void on_apt_event(APT_HookType event, void *param)
 {
     (void)param;
-    if (event == APTHOOK_ONRESTORE || event == APTHOOK_ONWAKEUP)
+    if (event == APTHOOK_ONSUSPEND || event == APTHOOK_ONSLEEP)
+        audio_suspend(true);
+    if (event == APTHOOK_ONRESTORE || event == APTHOOK_ONWAKEUP) {
+        audio_suspend(false);
         resumed = true;
+    }
 }
 
 void lifecycle_init(void)
@@ -37,6 +42,7 @@ void lifecycle_init(void)
 void lifecycle_exit(void)
 {
     aptUnhook(&cookie);
+    audio_close();
     gfxExit();
 }
 

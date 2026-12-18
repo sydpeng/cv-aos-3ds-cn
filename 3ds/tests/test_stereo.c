@@ -65,6 +65,13 @@ static void test_title(void)
 
 int main(void)
 {
+    assert(stereo_perf_slider(0) == 0 && stereo_perf_slider(1) == 1);
+    assert(stereo_perf_slider(.56f) == .56f);
+    assert(stereo_eighths(.3689f, 0) == 8);
+    for (int n = 300; n < 560; ++n) {
+        float input = stereo_perf_slider(n / 1000.f);
+        assert(stereo_level(input, 0) == 2 && stereo_eighths(input, 0) == 10);
+    }
     int level = 0;
     for (int i = 0; i < 60; ++i) {
         level = stereo_level((i % 9) * .01f, level);

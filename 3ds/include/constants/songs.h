@@ -457,6 +457,7 @@ enum Songs {
     SE_491,
     SE_492,
     SE_493,
+    SE_494,
     
     SONG_COUNT
 };

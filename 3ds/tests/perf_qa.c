@@ -13,9 +13,15 @@
 
 #ifdef AOS_STEREO
 #include "stereo.h"
-#define PROFILE "33"
+#include "../frontend/audio_3ds.h"
+#define PROFILE "35"
 static unsigned stereo_frames, max_depth, max_eighths, fractional;
-static float max_slider;
+static float max_slider, raw_max;
+static unsigned empty_start;
+void PerfQA_Slider(float raw)
+{
+    if (raw > raw_max) raw_max = raw;
+}
 #else
 #define PROFILE "28"
 #endif
@@ -36,7 +42,7 @@ static const struct {
 };
 static int scene, frame, running, lastRoom, entered, failed, finished;
 static struct {
-    unsigned n, slow, hits, changes, red, blue, dual, attacks, water, worst;
+    unsigned n, slow, long_frames, hits, changes, red, blue, dual, attacks, water, worst;
     u64 total, work, peak, maxWork;
 } stats;
 
@@ -57,7 +63,8 @@ s32 __wrap_GameModeResetUpdate(void)
     frame = entered = 0;
 #ifdef AOS_STEREO
     stereo_frames = max_depth = max_eighths = fractional = 0;
-    max_slider = 0;
+    max_slider = raw_max = 0;
+    empty_start = audio_empty_queues();
 #endif
     lastRoom = routes[scene].room;
     g->language = 1;
@@ -102,20 +109,23 @@ void PerfQA_Frame(u64 total, u64 work, u32 scale)
         stats.worst = frame;
     }
     if (work * 10 > 167ULL * scale) ++stats.slow;
+    if (total > 25ULL * scale) ++stats.long_frames;
     if (frame % 600 == 0)
         printf("\x1b[11;1HFrames %d / %d       ", frame, routes[scene].frames);
     if (frame < routes[scene].frames) return;
     running = 0;
     double fps = 1000.0 * scale * stats.n / stats.total;
-    char row[320];
+    char row[416];
     snprintf(row, sizeof(row), "%s frames=%u fps=%.2f work=%.2f maxWork=%.2f peak=%.2f slow=%u worst=%u hits=%u changes=%u dual=%u attacks=%u water=%u room=%d red=%u blue=%u\n",
              routes[scene].name, stats.n, fps, (double)stats.work / scale / stats.n,
              (double)stats.maxWork / scale, (double)stats.peak / scale, stats.slow, stats.worst,
              stats.hits, stats.changes, stats.dual, stats.attacks, stats.water, lastRoom, stats.red, stats.blue);
 #ifdef AOS_STEREO
     size_t end = strlen(row) - 1;
-    snprintf(row + end, sizeof(row) - end, " stereo=%u depth=%u sliderMax=%.4f farPx=%.3f fractional=%u\n",
-             stereo_frames, max_depth, max_slider, max_eighths / 8.0, fractional);
+    snprintf(row + end, sizeof(row) - end, " stereo=%u depth=%u sliderMax=%.4f farPx=%.3f fractional=%u ndsp=%d dropped=%u audioFaults=%u rawMax=%.4f long25=%u emptyQ=%u\n",
+             stereo_frames, max_depth, max_slider, max_eighths / 8.0, fractional,
+             audio_ready(), audio_dropped(), audio_faults(), raw_max, stats.long_frames,
+             audio_empty_queues() - empty_start);
 #endif
     FILE *file = fopen(LOG_PATH, "a");
     if (file) {

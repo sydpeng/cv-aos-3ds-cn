@@ -1,0 +1,29 @@
+[title and file select]
+guard=0 frame=5 pos=3200 peak=0 energy=0 nz=0 dropped=0 errors=0 ids=1000@0 1000@1 1b@3
+guard=0 frame=60 pos=2560 peak=18179 energy=1715207206234 nz=56234 dropped=0 errors=0 ids=
+guard=0 frame=120 pos=29280 peak=23532 energy=2109302268888 nz=63990 dropped=0 errors=0 ids=
+guard=0 frame=180 pos=1760 peak=25459 energy=2219767296386 nz=63996 dropped=0 errors=0 ids=
+guard=0 frame=240 pos=6240 peak=19087 energy=1316010626710 nz=63996 dropped=0 errors=0 ids=1010@210
+guard=0 frame=300 pos=9920 peak=8088 energy=259300196486 nz=48650 dropped=0 errors=0 ids=e@244
+guard=0 frame=360 pos=11840 peak=9821 energy=454188710418 nz=63992 dropped=0 errors=0 ids=
+guard=0 frame=420 pos=13760 peak=9839 energy=488999085398 nz=63996 dropped=0 errors=0 ids=
+
+[corridor effects only, music commands filtered after logging]
+guard=0 frame=5 pos=3040 peak=0 energy=0 nz=0 dropped=0 errors=0 ids=1000@0 1000@1
+guard=0 frame=60 pos=2720 peak=5424 energy=31031554614 nz=5542 dropped=0 errors=0 ids=809c@12 1011@12 2@12 1011@12 bb@37
+guard=0 frame=120 pos=5280 peak=27380 energy=1440233515788 nz=27816 dropped=0 errors=0 ids=d8@92 1a5@92 92@92 a1@97 70@97 a1@105 70@105
+guard=0 frame=180 pos=8320 peak=20166 energy=1722780333726 nz=63990 dropped=0 errors=0 ids=a1@127 6b@127 d8@132 a2@136 162@154 162@161 162@162 162@164 162@165 162@168 c9@172 162@174
+guard=0 frame=240 pos=10560 peak=20086 energy=743818456482 nz=54134 dropped=0 errors=0 ids=d8@212 a1@227 70@227
+guard=0 frame=300 pos=13120 peak=15088 energy=1100394310712 nz=61530 dropped=0 errors=0 ids=a1@269 70@269
+guard=0 frame=360 pos=15040 peak=7171 energy=45172338584 nz=11180 dropped=0 errors=0 ids=
+guard=0 frame=420 pos=17600 peak=0 energy=0 nz=0 dropped=0 errors=0 ids=1011@402
+guard=0 frame=480 pos=20000 peak=0 energy=0 nz=0 dropped=0 errors=0 ids=1011@443
+guard=0 frame=540 pos=22400 peak=15057 energy=920882051348 nz=53100 dropped=0 errors=0 ids=a1@487 70@487 d8@532
+guard=0 frame=600 pos=24960 peak=20141 energy=777306819858 nz=49840 dropped=0 errors=0 ids=a2@565 c9@572 192@572
+guard=0 frame=660 pos=27360 peak=15336 energy=705363829656 nz=45528 dropped=0 errors=0 ids=d8@612 c9@652 193@652
+guard=0 frame=720 pos=29280 peak=15048 energy=435266915080 nz=22372 dropped=0 errors=0 ids=b3@693 19b@694
+guard=0 frame=780 pos=31200 peak=0 energy=0 nz=0 dropped=0 errors=0 ids=
+guard=0 frame=840 pos=2720 peak=0 energy=0 nz=0 dropped=0 errors=0 ids=1011@810
+
+[corridor mixed audio, no capture]
+Rooms frames=820 fps=59.47 work=14.67 maxWork=17.16 peak=33.43 slow=5 worst=410 hits=1 changes=3 dual=137 attacks=0 water=0 room=20 red=229 blue=446 stereo=795 depth=2 sliderMax=0.5000 farPx=2.000 fractional=761 ndsp=1 dropped=0 audioFaults=0

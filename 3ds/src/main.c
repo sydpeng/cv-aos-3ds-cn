@@ -360,6 +360,9 @@ void Display_ResetRegisters(void)
  */
 void Game_ResetAll(void)
 {
+#ifdef AOS_3DS
+    ResetAudio();
+#endif
     DMA_FILL_32(3, 0, gEwramData, sizeof(struct EwramData));
 
     gIwramData.pBgCmdBuffer = &gIwramData.bgCmdBuffer[0];

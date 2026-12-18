@@ -1,4 +1,4 @@
-"""检查 profile28/29 最近一轮回放，区分场景覆盖不足和性能超时。"""
+"""检查 profile28 及后续版本 最近一轮回放，区分场景覆盖不足和性能超时。"""
 import argparse
 import math
 from pathlib import Path
@@ -31,6 +31,21 @@ def check(lines):
             if not (0 <= active <= frames and 0 <= depth <= 4 and bool(active) == bool(depth)):
                 raise ValueError(f"{scene} 双眼计数异常")
             print(f"{scene} 双眼 {active}/{frames}，最高档位 {depth}/4")
+        if {"ndsp", "dropped", "audioFaults"} & data.keys():
+            dropped, faults = int(data["dropped"]), int(data["audioFaults"])
+            if data["ndsp"] != "1" or dropped < 0 or faults:
+                raise ValueError(f"{scene} 音频设备或播放异常，NDSP={data['ndsp']}，错误={faults}")
+            print(f"{scene} NDSP 已启用，累计丢帧 {dropped}，音频错误 {faults}")
+        if "rawMax" in data:
+            long_frames, empty = int(data["long25"]), int(data["emptyQ"])
+            if not (0 <= float(data["rawMax"]) <= 1 and 0 <= long_frames <= frames and empty >= 0):
+                raise ValueError(f"{scene} 长帧或缓冲计数异常")
+            if .30 <= float(data["rawMax"]) < .56:
+                if float(data["sliderMax"]) != .4369 or int(data["depth"]) != 2:
+                    raise ValueError(f"{scene} 中档输入不稳定")
+                if name != "Water" and not 0 < int(data["fractional"]) <= int(data["stereo"]):
+                    raise ValueError(f"{scene} 未覆盖中档插值")
+            print(f"{scene} 总耗时超过 25 ms {long_frames} 帧，音频队列耗尽 {empty} 次")
         print(f"{scene}  {fps:.2f} FPS  Work {work:.2f} ms  MaxWork {maximum:.2f} ms  "
               f"Peak {peak:.2f} ms  超时 {slow}/{frames} ({slow / frames:.2%})")
 

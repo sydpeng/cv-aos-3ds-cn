@@ -14,6 +14,8 @@
 #define AOS_REG_SIZE    (1024)            /* GBA I/O 寄存器区 0x04000000-0x040003FF */
 #define AOS_ROM_SIZE    (8 * 1024 * 1024) /* 实际 AoS ROM 8MB */
 
+enum { AOS_RODATA_START = 0x0E0334, AOS_RODATA_END = 0x4F0B14 };
+
 extern u8 gEwram[AOS_EWRAM_SIZE];
 extern u8 gIwram[AOS_IWRAM_SIZE];
 extern u8 gVram[AOS_VRAM_SIZE];

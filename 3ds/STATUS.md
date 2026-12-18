@@ -55,7 +55,7 @@ M3 打磨发布  ⬜ 未开始
 
 ## M3 打磨发布 ⬜
 
-- [ ] 音频（接 agbplay 核心替代 m4a stub）
+- [ ] [profile34 已接入 Sappy 子集和 NDSP](../docs/M1.4-AUDIO.md)，profile34 已完成实机测帧，profile35 待复测
 - [ ] SRAM 存档
 - [ ] QoL（快速过场、敌人 HP/弱点、即时存档、随机化）
 - [ ] CIA 打包 + GitHub Release 发布

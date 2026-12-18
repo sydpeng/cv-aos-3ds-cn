@@ -36,6 +36,11 @@ OBJS := $(patsubst %.c,$(BUILD)/%.o,$(CSRC))
 
 all: $(TARGET).3dsx
 
+$(BUILD)/port/sappy.o $(BUILD)/frontend/audio_3ds.o $(BUILD)/src/engine/sound.o: port/sappy.h include/constants/songs.h
+$(BUILD)/frontend/audio_3ds.o $(BUILD)/frontend/lifecycle.o $(BUILD)/frontend/main_3ds.o \
+$(BUILD)/stereo/frontend/main_3ds.o $(BUILD)/stereo/tests/perf_qa.o $(BUILD)/src/engine/sound.o: frontend/audio_3ds.h
+$(BUILD)/port/port_rom.o $(BUILD)/src/engine/sound.o: port/aos_memory.h
+
 $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@

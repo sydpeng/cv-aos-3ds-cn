@@ -72,7 +72,7 @@ test: test-lifecycle
 test-lifecycle: $(LIFETEST)
 	./$(LIFETEST)
 
-$(LIFETEST): test_lifecycle.c fakes/3ds.h ../frontend/lifecycle.c ../frontend/lifecycle.h ../frontend/debug_tools.h
+$(LIFETEST): test_lifecycle.c fakes/3ds.h ../frontend/lifecycle.c ../frontend/lifecycle.h ../frontend/debug_tools.h ../frontend/audio_3ds.h
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Ifakes test_lifecycle.c ../frontend/lifecycle.c -o $@
 
@@ -95,3 +95,13 @@ test-stereo: $(STEREOTEST)
 $(STEREOTEST): test_stereo.c ../port/port_ppu.c ../port/stereo.h
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -DAOS_PPU_TEST -DAOS_STEREO test_stereo.c ../port/port_ppu.c -o $@
+
+AUDIOTEST = ../build/tests/test_audio
+.PHONY: test-audio
+test: test-audio
+test-audio: $(AUDIOTEST)
+	./$(AUDIOTEST)
+
+$(AUDIOTEST): test_audio.c ../port/sappy.c ../port/sappy.h ../include/constants/songs.h
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 test_audio.c ../port/sappy.c -lm -o $@

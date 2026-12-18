@@ -5,6 +5,12 @@
 
 #include "constants/songs.h"
 
+#ifdef AOS_3DS
+#include "aos_memory.h"
+#include "sappy.h"
+#include "../../frontend/audio_3ds.h"
+#endif
+
 #define VOLUME_DIRECTION_UP 1
 #define VOLUME_DIRECTION_DOWN 0
 
@@ -44,6 +50,7 @@ static u32 sSoundModeFreqTable[] = {
 void StartSong(u16 song)
 {
 #ifdef AOS_3DS
+    audio_send(song);
     return;
 #endif
     struct MP2KPlayerState *mplayInfo;
@@ -77,6 +84,7 @@ void StartSong(u16 song)
 void AudioCommand(u16 command)
 {
 #ifdef AOS_3DS
+    audio_send(command);
     return;
 #endif
     s32 i;
@@ -323,6 +331,9 @@ void MPlayVolumeUpdate(void)
 void InitializeAudio(void)
 {
 #ifdef AOS_3DS
+    if (sappy_init(aos_rom_payload(gRom + AOS_RODATA_START), AOS_RODATA_START,
+                   AOS_RODATA_END - AOS_RODATA_START))
+        audio_open();
     return;
 #endif
     u8 i;
@@ -371,6 +382,7 @@ void AudioVSync(void)
 void PlaySong(u16 song)
 {
 #ifdef AOS_3DS
+    audio_send(song);
     return;
 #endif
     if (song < 0x400)
@@ -401,6 +413,7 @@ void PlaySong(u16 song)
 void ResetAudio(void)
 {
 #ifdef AOS_3DS
+    audio_send(AUDIO_STOP);
     return;
 #endif
     u8 i;

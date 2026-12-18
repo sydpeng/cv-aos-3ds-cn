@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "lifecycle.h"
+#include "audio_3ds.h"
 #ifdef AOS_STEREO
 #include "stereo.h"
 static bool stereo_supported;
@@ -65,8 +66,8 @@ static void record_present(void) {
         }
         const u16 *regs = (const u16 *)gRegBase;
 #ifdef AOS_STEREO
-        printf("\x1b[7;1HP33  Depth %d/4  %s    ", stereo_active_depth(),
-               stereo_supported ? "Slider" : "2D only");
+        printf("\x1b[7;1HP35  Depth %d/4  %s  %s    ", stereo_active_depth(),
+               stereo_supported ? "Slider" : "2D only", audio_ready() ? "NDSP" : "Audio OFF");
 #endif
         printf("\x1b[1;1H%5.1f FPS  %5.2f ms/frame     \n"
                "Game+input %5.2f  PPU %5.2f        \n"
@@ -88,6 +89,11 @@ static void record_present(void) {
 
 void display_prepare_stereo(void) {
     float slider = stereo_supported ? osGet3DSliderState() : 0;
+#ifdef AOS_PERF_QA
+    extern void PerfQA_Slider(float raw);
+    PerfQA_Slider(slider);
+    slider = stereo_perf_slider(slider);
+#endif
     stereo_prepare(slider);
 }
 #endif
