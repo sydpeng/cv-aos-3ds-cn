@@ -31,6 +31,13 @@ static inline int stereo_far_pixels(int eighths)
     return eighths && eighths < 4 ? 1 : (eighths + 4) / 8;
 }
 
+/* 标题从淡入到淡出使用 Mode 1 的 BG2，加载和退出阶段不读房间状态。 */
+static inline int stereo_title_visible(int game, unsigned stage, unsigned display)
+{
+    return game == GAME_MODE_TITLE_SCREEN && stage >= 2 && stage <= 9 &&
+           (display & 0x487) == 0x401;
+}
+
 static inline unsigned stereo_event_flags(unsigned flags, int save_prompt)
 {
     if ((flags & STATE_DOOR_ACTIVE) || save_prompt)

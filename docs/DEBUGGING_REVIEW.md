@@ -1,5 +1,7 @@
 # M1 运行时调试复盘
 
+[M1.3 验收复盘](M1.3-REVIEW.md)汇总 profile29–33 的景深、标题、输入与拾取问题，并记录后续音频性能对照。
+
 ## 2026-12-15 · profile28–31 实机复盘
 
 [profile28](profile28-hardware.txt) 建立纯 2D 基线。[profile29](profile29-hardware.txt) 验证同一逻辑帧双眼软件合成。[profile30](profile30-hardware.txt) 处理零档和舒适度。[profile31](profile31-hardware.txt) 作为后续立体显示对照，日常 2D 游戏保留 profile27。详见[三档数据](../STATUS.md#profile31-远景过渡试验)。

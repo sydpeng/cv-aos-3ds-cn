@@ -65,7 +65,7 @@ static void record_present(void) {
         }
         const u16 *regs = (const u16 *)gRegBase;
 #ifdef AOS_STEREO
-        printf("\x1b[7;1HP31  Depth %d/4  %s    ", stereo_active_depth(),
+        printf("\x1b[7;1HP33  Depth %d/4  %s    ", stereo_active_depth(),
                stereo_supported ? "Slider" : "2D only");
 #endif
         printf("\x1b[1;1H%5.1f FPS  %5.2f ms/frame     \n"

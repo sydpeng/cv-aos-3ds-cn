@@ -59,6 +59,29 @@ int main(void)
         held = 0x319;
         assert(lifecycle_read_keys() == 0x319 && dumps == before + 2);
     }
+    const unsigned pad[] = {KEY_CPAD_RIGHT, KEY_CPAD_LEFT, KEY_CPAD_UP, KEY_CPAD_DOWN};
+    for (int i = 0; i < 4; ++i) {
+        held = pad[i];
+        assert(lifecycle_read_keys() == (0x10 << i));
+    }
+    held = KEY_CPAD_UP | KEY_CPAD_RIGHT | 2;
+    assert(lifecycle_read_keys() == 0x52);
+    held |= KEY_DLEFT;
+    assert(lifecycle_read_keys() == 0x62);
+    held = KEY_CPAD_DOWN | KEY_CPAD_LEFT | KEY_DUP | 0x100;
+    assert(lifecycle_read_keys() == 0x160);
+    held = 0x0F000000; /* C-Stick */
+    assert(lifecycle_read_keys() == 0);
+    event = APTHOOK_ONSUSPEND;
+    pending = true;
+    held = KEY_CPAD_RIGHT;
+    assert(lifecycle_read_keys() == 0);
+    held = KEY_CPAD_DOWN | KEY_DLEFT | 1;
+    assert(lifecycle_read_keys() == 0x21);
+    held = 0;
+    assert(lifecycle_read_keys() == 0);
+    held = KEY_CPAD_DOWN;
+    assert(lifecycle_read_keys() == 0x80);
     unsigned before = scans;
     pending = true;
     event = APTHOOK_ONEXIT;

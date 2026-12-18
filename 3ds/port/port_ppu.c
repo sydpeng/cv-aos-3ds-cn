@@ -23,19 +23,25 @@ static u32 *s_framebuffer = left_frame;
 static int disparity[4], right_eye, paired;
 static u16 right_source[SCREEN_W * SCREEN_H];
 
-static int level, far_eighths, rendered_eighths;
+static int level, far_eighths, title_eighths, rendered_eighths;
 static float slider_sample;
 float stereo_slider_sample(void) { return slider_sample; }
 int stereo_active_eighths(void) { return rendered_eighths; }
-int stereo_active_depth(void) { return disparity[3] ? level : 0; }
-u32 *stereo_right_buffer(void) { return disparity[3] ? right_frame : NULL; }
+int stereo_active_depth(void) { return (title_eighths || disparity[3]) ? level : 0; }
+u32 *stereo_right_buffer(void) { return (title_eighths || disparity[3]) ? right_frame : NULL; }
 
 #ifdef AOS_PPU_TEST
 void stereo_test_layers(int mid, int far)
 {
+    title_eighths = 0;
     far_eighths = far * 8;
     disparity[2] = mid;
     disparity[3] = far;
+}
+void stereo_test_title(int q)
+{
+    stereo_test_layers(0, 0);
+    title_eighths = q;
 }
 void stereo_test_eighths(int value) { far_eighths = value; }
 #else
@@ -55,6 +61,13 @@ void stereo_prepare(float slider)
     struct GameState *g = &gEwramData->gameState;
     slider_sample = slider;
     level = stereo_level(slider, level);
+    unsigned display = *(volatile u16 *)gRegBase;
+    disparity[2] = disparity[3] = 0;
+    if (stereo_title_visible(gEwramData->gameMode, gEwramData->gameModeUpdateStage, display)) {
+        title_eighths = level ? stereo_eighths(slider, title_eighths) : 0;
+        return;
+    }
+    title_eighths = 0;
     unsigned flags = g->stateFlags;
     if (level && (flags & STATE_EVENT_RUNNING) && !(flags & STATE_DOOR_ACTIVE) &&
         gEwramData->gameMode == GAME_MODE_IN_GAME && g->subMode == 1)
@@ -62,8 +75,7 @@ void stereo_prepare(float slider)
     else
         flags = stereo_event_flags(flags, 0);
     int depth = stereo_depth(level, gEwramData->gameMode, g->subMode, gEwramData->paused,
-                             flags, *(volatile u16 *)gRegBase);
-    disparity[2] = disparity[3] = 0;
+                             flags, display);
     if (!level) far_eighths = 0;
     if (!depth || !g->currentRoomDefinition) return;
     const struct RoomBgLayerDefinition *layers = g->currentRoomDefinition->bgLayers;
@@ -462,6 +474,15 @@ static inline __attribute__((always_inline)) void render_affine_bg(int bg, int d
     s32 pd = (s16)io16(rb + 0x06);
     s32 refX = affine_reference(rb + 0x08);
     s32 refY = affine_reference(rb + 0x0C);
+
+#ifdef AOS_STEREO
+    /* 沿屏幕水平轴偏移半个总视差，旋转时同时修正两个纹理坐标。 */
+    if (bg == 2 && title_eighths) {
+        int offset = right_eye ? -title_eighths : title_eighths;
+        refX += pa * offset / 16;
+        refY += pc * offset / 16;
+    }
+#endif
 
     if (direct == 1 && extent == 256 && !(io16(0) & 0x6000) && mask[0] == 63) {
         prepare_affine_pixels(map, tiles);
@@ -948,12 +969,12 @@ static void render_eye(void) {
 
 void ppu_render(void) {
 #ifdef AOS_STEREO
-    rendered_eighths = disparity[3] * 8;
+    rendered_eighths = title_eighths ? title_eighths : disparity[3] * 8;
     paired = 0;
 #endif
     render_eye();
 #ifdef AOS_STEREO
-    if (disparity[3] && !paired) {
+    if (title_eighths || (disparity[3] && !paired)) {
         right_eye = 1;
         s_framebuffer = right_frame;
         render_eye();

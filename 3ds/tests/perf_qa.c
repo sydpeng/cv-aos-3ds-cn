@@ -13,7 +13,7 @@
 
 #ifdef AOS_STEREO
 #include "stereo.h"
-#define PROFILE "31"
+#define PROFILE "33"
 static unsigned stereo_frames, max_depth, max_eighths, fractional;
 static float max_slider;
 #else

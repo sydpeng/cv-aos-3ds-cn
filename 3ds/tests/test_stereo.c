@@ -7,11 +7,61 @@
 _Alignas(4) u8 gRegBase[AOS_REG_SIZE], gVram[AOS_VRAM_SIZE];
 _Alignas(4) u8 gPalram[AOS_PALRAM_SIZE], gOam[AOS_OAM_SIZE];
 void stereo_test_layers(int mid, int far);
+void stereo_test_title(int q);
 void stereo_test_eighths(int value);
 void ppu_render(void);
 u32 *ppu_get_framebuffer(void);
 
 static void reg(unsigned off, u16 v) { memcpy(gRegBase + off, &v, 2); }
+
+static void test_title(void)
+{
+    extern int ppu_force_composite;
+    assert(stereo_title_visible(GAME_MODE_TITLE_SCREEN, 2, 0x9401));
+    assert(stereo_title_visible(GAME_MODE_TITLE_SCREEN, 9, 0x9701));
+    assert(!stereo_title_visible(GAME_MODE_TITLE_SCREEN, 0, 0x9401));
+    assert(!stereo_title_visible(GAME_MODE_TITLE_SCREEN, 8, 0x9481));
+    assert(!stereo_title_visible(GAME_MODE_TITLE_SCREEN, 8, 0x9400));
+    assert(!stereo_title_visible(GAME_MODE_MAIN_MENU, 8, 0x9401));
+    memset(gRegBase, 0, sizeof(gRegBase));
+    memset(gVram, 0, sizeof(gVram));
+    memset(gPalram, 0, sizeof(gPalram));
+    reg(0, 0x0401);
+    reg(12, 0x5E82);
+    for (int i = 0; i < 64; ++i) gVram[i] = 1 + (i % 8 + i / 8) % 8;
+    for (int i = 1; i <= 8; ++i) gPalram[i * 2] = i;
+    reg(0x28, 16 << 8);
+    reg(0x2C, 16 << 8);
+    static u32 flat[240 * 160];
+    for (int rotate = 0; rotate <= 1; ++rotate) {
+        reg(0x20, rotate ? 0 : 256);
+        reg(0x24, rotate ? 256 : 0);
+        for (int path = 0; path < 2; ++path) {
+            ppu_force_composite = path;
+            stereo_test_title(0);
+            ppu_render();
+            assert(!stereo_right_buffer());
+            memcpy(flat, ppu_get_framebuffer(), sizeof(flat));
+            stereo_test_title(32);
+            ppu_render();
+            assert(stereo_active_eighths() == 32);
+            for (int x = 2; x < 236; ++x) {
+                assert(ppu_get_framebuffer()[x] == flat[x + 2]);
+                assert(stereo_right_buffer()[x] == flat[x - 2]);
+            }
+            assert(ppu_get_framebuffer()[8] != stereo_right_buffer()[8]);
+        }
+    }
+    ppu_force_composite = 0;
+    reg(0, 0x0501);
+    reg(8, 0x1C84);
+    memset(gVram + 0x4000, 6, 64);
+    ppu_render();
+    assert(!memcmp(ppu_get_framebuffer(), stereo_right_buffer(), sizeof(flat)));
+    stereo_test_title(0);
+    ppu_render();
+    assert(!stereo_right_buffer() && !stereo_active_eighths());
+}
 
 int main(void)
 {
@@ -110,6 +160,29 @@ int main(void)
         assert(ppu_get_framebuffer()[x] == stereo_right_buffer()[x] &&
                stereo_right_buffer()[x] == 0xFF000078u);
     assert(ppu_get_framebuffer()[40] != stereo_right_buffer()[40]);
+    /* 移动精灵经过远景时，逐档淡出仍应与单眼的同一屏幕位置一致。 */
+    reg(0x50, 0x00FF);
+    for (int fade = 0; fade <= 16; ++fade) {
+        int x = 12 + fade * 13;
+        gOam[2] = x;
+        reg(0x54, fade);
+        stereo_test_layers(0, 0);
+        ppu_render();
+        memcpy(reference, ppu_get_framebuffer(), sizeof(reference));
+        stereo_test_layers(0, 4);
+        ppu_render();
+        for (int y = 0; y < 8; ++y) {
+            int start = y * 240 + x;
+            assert(!memcmp(reference + start, ppu_get_framebuffer() + start, 8 * sizeof(u32)));
+            assert(!memcmp(reference + start, stereo_right_buffer() + start, 8 * sizeof(u32)));
+        }
+        if (fade == 16) {
+            assert(!memcmp(reference, ppu_get_framebuffer(), sizeof(reference)));
+            assert(!memcmp(reference, stereo_right_buffer(), sizeof(reference)));
+        }
+    }
+    reg(0x54, 0);
+    gOam[2] = 32;
     /* 将共享图层的双眼输出与逐眼通用合成对照，覆盖水面和窗口。 */
     extern int ppu_force_composite;
     static u32 expected_right[240 * 160];
@@ -140,5 +213,6 @@ int main(void)
     stereo_test_layers(0, 0);
     ppu_render();
     assert(!stereo_right_buffer());
+    test_title();
     puts("Stereo depth, plane, edge and sprite checks passed");
 }

@@ -5,6 +5,21 @@
 static aptHookCookie cookie;
 static bool resumed;
 static unsigned blocked;
+static const unsigned circle_pad = KEY_CPAD_RIGHT | KEY_CPAD_LEFT | KEY_CPAD_UP | KEY_CPAD_DOWN;
+
+static unsigned map_directions(unsigned keys)
+{
+    /* 十字键按轴优先，另一轴仍允许摇杆组合出斜向。 */
+    if (!(keys & (KEY_DRIGHT | KEY_DLEFT))) {
+        if (keys & KEY_CPAD_RIGHT) keys |= KEY_DRIGHT;
+        if (keys & KEY_CPAD_LEFT) keys |= KEY_DLEFT;
+    }
+    if (!(keys & (KEY_DUP | KEY_DDOWN))) {
+        if (keys & KEY_CPAD_UP) keys |= KEY_DUP;
+        if (keys & KEY_CPAD_DOWN) keys |= KEY_DDOWN;
+    }
+    return keys & 0x03FF;
+}
 
 static void on_apt_event(APT_HookType event, void *param)
 {
@@ -41,8 +56,11 @@ int lifecycle_read_keys(void)
     }
 
     /* 只屏蔽恢复时仍按住的键，松开后各自恢复。 */
+    /* 挂起时推着摇杆，恢复后转动方向也要等到回中才放行。 */
+    if ((blocked & circle_pad) && (held & circle_pad))
+        blocked |= circle_pad;
     blocked &= held;
     if (!blocked)
         debug_dump_check();
-    return (held & ~blocked) & 0x03FF;
+    return map_directions(held & ~blocked);
 }
