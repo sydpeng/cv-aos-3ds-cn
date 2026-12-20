@@ -4,7 +4,9 @@
 
 把 GBA 经典银河城游戏《恶魔城：晓月圆舞曲》（美版）移植到 Nintendo 3DS，参考 [zelda-tmc-3ds-cn](https://github.com/frilxy/zelda-tmc-3ds-cn) 的移植模式：**反编译源码原生编译 + 自写 GBA→3DS 硬件层**，提供简体中文下屏界面，并支持读取玩家自备的中文 ROM 文本。
 
-**M1.3 裸眼 3D 技术验证已通过。** [profile33 实机验收](STATUS.md#profile33-实机验收)覆盖可玩版及三档测帧。详见 [M1.3 复盘与复测方法](docs/M1.3-REVIEW.md)。[M1.4 基础音频](docs/M1.4-AUDIO.md)已接入 NDSP，profile34 实机九组均为 59.83 FPS，profile35 待实机复测中档插值与音频。
+**M1.4 基础音频已通过实机验收。** [profile35 验收与复盘](docs/M1.4-AUDIO.md)覆盖音乐、音效、场景切换、HOME 和合盖恢复，三档九组均为 59.83 FPS。下一步开展 [M1 整体回归](ROADMAP.md)。
+
+ [profile33 实机验收](STATUS.md#profile33-实机验收)覆盖可玩版及三档测帧。详见 [M1.3 复盘与复测方法](docs/M1.3-REVIEW.md)。
 
 **M1.2 固定路线实机验收通过。** profile24 实机已通过全部 8 个传送点及出房战斗回归。地下水域 6 艘船均可站立，固定道具、装备图标、SELECT 原版圆形定位和 [5 场 Boss 击杀](docs/BOSS_REVIEW.md)已通过实机验证。profile25、26 实机复测传送、地下水道、换房、区域名称及明暗过渡均正常。profile27 已完成 Legion 近身、普通怪群和加压怪群的 Azahar 回放，战斗及魂器优化已通过实机回归。profile28 [三条实机路线](docs/PROGRESS.md#profile28-实机测帧)均为 59.83 FPS，13,800 帧中工作耗时超过 16.7 ms 的帧数为零。详见[项目进度](STATUS.md)和[调试复盘](docs/DEBUGGING_REVIEW.md)。
 

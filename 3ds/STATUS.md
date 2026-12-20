@@ -55,7 +55,7 @@ M3 打磨发布  ⬜ 未开始
 
 ## M3 打磨发布 ⬜
 
-- [ ] [profile34 已接入 Sappy 子集和 NDSP](../docs/M1.4-AUDIO.md)，profile34 已完成实机测帧，profile35 待复测
+- 后续更新（2026-12-20）· [基础音频已在 M1.4 通过 profile35 实机验收](../docs/M1.4-AUDIO.md)。
 - [ ] SRAM 存档
 - [ ] QoL（快速过场、敌人 HP/弱点、即时存档、随机化）
 - [ ] CIA 打包 + GitHub Release 发布
